@@ -30,6 +30,14 @@ class PitchROI:
     name: str = "unnamed"
     source_frame: int | None = None
     source_note: str = ""
+    video: str | None = None
+    frame_size: tuple[int, int] | None = None
+
+    def validate_video(self, path, width, height):
+        if self.enabled and self.video and Path(path).name != self.video:
+            raise ValueError(f"ROI restricted to {self.video}")
+        if self.enabled and self.frame_size and (width, height) != self.frame_size:
+            raise ValueError(f"ROI requires frame size {self.frame_size}")
 
     def __post_init__(self) -> None:
         self.polygon = [(float(x), float(y)) for x, y in self.polygon]
@@ -54,6 +62,8 @@ class PitchROI:
             name=str(cfg.get("name", "unnamed")),
             source_frame=cfg.get("source_frame"),
             source_note=str(cfg.get("source_note", "")),
+            video=cfg.get("video"),
+            frame_size=tuple(cfg["frame_size"]) if cfg.get("frame_size") else None,
         )
 
     def to_config(self) -> dict:
@@ -63,6 +73,8 @@ class PitchROI:
             "tolerance_px": self.tolerance_px,
             "source_frame": self.source_frame,
             "source_note": self.source_note,
+            "video": self.video,
+            "frame_size": list(self.frame_size) if self.frame_size else None,
             "polygon": [[round(x, 2), round(y, 2)] for x, y in self.polygon],
         }
 

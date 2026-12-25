@@ -49,11 +49,14 @@ class DetectionCache:
     detections_before_roi: int = 0
     removed_by_roi: int = 0
     roi_config: Optional[dict] = None
+    roi_time_sec: float = 0.0
 
     def with_roi(self, roi: PitchROI) -> "DetectionCache":
         """Return a new cache with post-NMS pitch ROI filtering applied (no re-detection)."""
         if not roi.enabled:
             return self
+        roi.validate_video(self.meta.path, self.meta.width, self.meta.height)
+        started = time.perf_counter()
         kept_by_frame: dict[int, list[Detection]] = {}
         feats_by_frame: dict[int, list[TorsoFeature]] = {}
         removed = 0
@@ -74,6 +77,7 @@ class DetectionCache:
             detections_before_roi=self.detections_before_roi or sum(len(v) for v in self.detections_by_frame.values()),
             removed_by_roi=removed,
             roi_config=roi.to_config(),
+            roi_time_sec=time.perf_counter() - started,
         )
 
 
@@ -88,6 +92,7 @@ def detect_and_cache(
     roi = roi or PitchROI.disabled()
     with VideoReader(video_path) as reader:
         meta = reader.get_metadata()
+        roi.validate_video(video_path, meta.width, meta.height)
         last = meta.frame_count if end_frame is None else min(int(end_frame), meta.frame_count)
         if last <= start_frame:
             raise ValueError("end_frame must be greater than start_frame")
@@ -205,7 +210,7 @@ def run_tracker_on_cache(
 
     expected = list(range(cache.frame_ids[0], cache.frame_ids[-1] + 1)) if cache.frame_ids else []
     continuity_ok = cache.frame_ids == expected
-    total_time = cache.detection_time_sec + tracking_time
+    total_time = cache.detection_time_sec + cache.roi_time_sec + tracking_time
     stats = {
         "start_frame": cache.frame_ids[0] if cache.frame_ids else None,
         "end_frame_exclusive": (cache.frame_ids[-1] + 1) if cache.frame_ids else None,
@@ -218,6 +223,7 @@ def run_tracker_on_cache(
         "total_detections": sum(len(v) for v in cache.detections_by_frame.values()),
         "detections_before_roi": cache.detections_before_roi,
         "removed_by_roi": cache.removed_by_roi,
+        "cached_roi_time_sec": cache.roi_time_sec,
         "roi_config": cache.roi_config,
         "avg_detections_per_frame": round(
             sum(len(v) for v in cache.detections_by_frame.values()) / max(1, len(cache.frame_ids)), 3

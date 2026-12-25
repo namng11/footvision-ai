@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+import yaml
+from pathlib import Path
 
 from src.detector import Detection
 from src.pitch_mapper import PitchMapper
@@ -12,6 +14,27 @@ from src.team_classifier import TorsoFeature
 from src.video import VideoMetadata
 
 SQUARE = [(100.0, 100.0), (500.0, 100.0), (500.0, 400.0), (100.0, 400.0)]
+
+
+def test_refinement_config_matches_annotation_and_baseline():
+    configs = Path(__file__).resolve().parents[1] / "configs"
+    def load(name):
+        return yaml.safe_load((configs / name).read_text(encoding="utf-8"))
+
+    cfg = load("phase3_refinement.yaml")
+    baseline = load("phase3.yaml")
+    for key in ("model", "slicing", "tracker", "team"):
+        assert cfg[key] == baseline[key]
+    ann = load("roi_118575.yaml")["roi"]
+    roi = PitchROI.from_config(cfg["roi"])
+    assert roi.enabled and roi.source_frame == ann["source_frame"] == 1500
+    assert roi.tolerance_px == ann["tolerance_px"] == 12
+    assert len(roi.polygon) == 34 and cfg["roi"]["polygon"] == ann["polygon"]
+    roi.validate_video("118575.mp4", 4096, 1080)
+    with pytest.raises(ValueError):
+        roi.validate_video("118578.mp4", 4096, 1080)
+    with pytest.raises(ValueError):
+        roi.validate_video("118575.mp4", 1024, 270)
 
 
 def _det(fid: int, x1: float, y1: float, x2: float, y2: float, conf: float = 0.8) -> Detection:
