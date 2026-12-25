@@ -115,3 +115,29 @@ Key measured effects:
 - Custom single-class evaluator: greedy one-to-one matching by descending confidence, IoU thresholds `0.50:0.05:0.95`, 101-point interpolation; AP computed against full-frame MOT GT after tile coordinate restoration and global NMS. Not cross-checked with `pycocotools` (GT is MOT txt, not COCO JSON).
 - **Offline processing scope only** (batch inference on 4K@25fps clips, no real-time requirement).
 - **Limited generalization:** only one training match (`117093`), one validation match (`118575`), one test match (`118578`), and 100 sampled frames each; referees, spectators, and sideline people are not separated from players in MOT GT. Results should not be generalized to other leagues/cameras without broader validation.
+
+### Confidence calibration (validation only, `118575`, 100 frames)
+
+Source: `reports/phase2_calibration.json`, `experiments/phase2_calibration/threshold_sweep.csv`. Single inference pass at `conf=0.05`, cached predictions, global NMS IoU=0.45, evaluated against full-frame GT.
+
+| conf | Precision | Recall | F1 | TP50 | FP50 | FN50 | Avg det/frame | val mAP50 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.25 | 0.5115 | 0.8859 | 0.6486 | 1949 | 1861 | 251 | 38.10 | 0.8190 |
+| 0.35 | 0.6090 | 0.8418 | 0.7067 | 1852 | 1189 | 348 | 30.41 | 0.7969 |
+| 0.45 | 0.7722 | 0.7795 | 0.7758 | 1715 | 506 | 485 | 22.21 | 0.7493 |
+| **0.50** | **0.8908** | **0.7341** | **0.8049** | **1615** | **198** | **585** | **18.13** | **0.7158** |
+| 0.55 | 0.9317 | 0.6764 | 0.7838 | 1488 | 109 | 712 | 15.97 | 0.6613 |
+| 0.65 | 0.9704 | 0.5214 | 0.6783 | 1147 | 35 | 1053 | 11.82 | 0.5193 |
+| 0.75 | 0.9878 | 0.3691 | 0.5374 | 812 | 10 | 1388 | 8.22 | 0.3638 |
+
+**Decision:** notebook's initial rule (`recall >= 0.85`) selected `0.25`; **final standalone operating threshold is `confidence=0.50`** because it achieves the **highest validation F1 (0.804884)** among tested thresholds. This explicitly differs from the notebook's initial selection rule; original `reports/phase2_calibration.json` is preserved unchanged.
+
+vs `0.25` on validation: Precision 51.15% → 89.08%, Recall 88.59% → 73.41%, F1 64.86% → 80.49%, FP50 1861 → 198 (−89.36%). This is the Precision–Recall trade-off chosen for clean standalone detections before tracking. These are **validation** results, not test metrics.
+
+NMS IoU stays `0.45`: duplicate diagnostics at 0.25 showed 14.52% global-NMS suppression and 0 remaining pairs with IoU>0.60; alternative NMS IoU 0.55/0.60 did not improve F1 (0.647575 / 0.645363 vs 0.648586). Visual check images exist at `experiments/phase2_calibration/visual_checks/` (6 validation frames at thr=0.25) but **were not inspected visually** in this session (image input unsupported), so no cause of false positives is asserted.
+
+`reports/phase2_calibrated_test.json` records a single fixed-threshold (`0.25`, the notebook's val-selected threshold) test evaluation; no threshold or NMS tuning was performed on test, and it is not used to select the final `0.50` standalone threshold. E01–E04 benchmark files are unchanged.
+
+### Phase 3 (unimplemented) ByteTrack starting recommendations
+
+Detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`. These are starting points only, **not evaluated with tracking metrics**; standalone `0.50` must not be used as the detector confidence floor for ByteTrack (tracker needs low-confidence detections for association).

@@ -41,25 +41,40 @@ Results: `reports/phase2_evaluation.json`, `reports/phase2_metrics.json`, `exper
 
 **Confidence-filtered AP:** `PlayerDetector` calls `model.predict(conf=0.25)`, so predictions below 0.25 never reach the evaluator. Reported Precision/Recall/mAP50/mAP50-95 are therefore **confidence-filtered AP at `conf=0.25`**, not COCO-standard AP over the full score range. `pycocotools` cross-check was not performed (GT is MOT txt, not COCO JSON; tile merging is custom). E01–E04 numbers are preserved unchanged to allow fair comparison.
 
-## 4. Calibration plan (`notebooks/phase2_calibrate_detector.ipynb`)
+## 4. Calibration (`notebooks/phase2_calibrate_detector.ipynb`, executed on Colab)
 
 Goal: reduce E04 false positives (test `FP50=1913` vs `TP50=2039`, `precision=0.516`, `recall=0.927`) before ByteTrack, without retraining or touching the E01–E04 benchmark.
 
 - Weights: existing `exported_models/best.pt` (`{0: 'player'}`), no retraining, no dataset rebuild.
-- Data: validation match `118575`, the same 100 frames; slicing `1024x1080`, overlap 20%, initial global NMS IoU 0.45.
-- Single inference pass at `conf=0.05`, caching raw global-coordinate predictions with confidence scores; sweep thresholds `0.25, 0.35, 0.45, 0.50, 0.55, 0.65, 0.75` by filtering cached predictions then applying global NMS.
-- Metrics: Precision, Recall, F1, TP/FP/FN (IoU=0.50), mAP50/mAP50-95, avg detections/frame; PR curve and F1-confidence curve.
-- Selection rule: max validation F1 among thresholds with recall >= 0.85 (tracking-friendly). No forced detection count (not "22"), no test-set tuning.
-- Duplicate/NMS evidence: global-NMS suppression ratio and remaining IoU>0.60 pair ratio; alternative NMS IoU 0.55/0.60 tested **only** if duplicate evidence is significant; otherwise NMS stays 0.45.
-- Visual checks on 6 validation frames for duplicate boxes, referees, spectators, sideline people, and bad boxes.
-- Detector confidence floor (`--conf`) is separate from ByteTrack high/low association thresholds.
-- Optional final cell: one fixed-threshold test evaluation (`118578`) written to `reports/phase2_calibrated_test.json` with no further tuning; original `phase2_metrics.json` / `phase2_evaluation.json` untouched.
-- Outputs: `reports/phase2_calibration.json`, `experiments/phase2_calibration/` (`threshold_sweep.csv`, `pr_curve.png`, `f1_confidence_curve.png`, `calibration_report.md`, `visual_checks/`).
+- Data: validation match `118575`, the same 100 frames; slicing `1024x1080`, overlap 20%, global NMS IoU 0.45.
+- Single inference pass at `conf=0.05`, cached global-coordinate predictions; swept `0.25, 0.35, 0.45, 0.50, 0.55, 0.65, 0.75` by filtering cached predictions then applying global NMS.
+- Metrics: Precision, Recall, F1, TP/FP/FN (IoU=0.50), mAP50/mAP50-95, avg detections/frame; PR and F1-confidence curves saved to `experiments/phase2_calibration/`.
+
+### Actual validation results and final decision
+
+| conf | P | R | F1 | TP | FP | FN | avg det/frame |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.25 | 0.5115 | 0.8859 | 0.6486 | 1949 | 1861 | 251 | 38.10 |
+| 0.35 | 0.6090 | 0.8418 | 0.7067 | 1852 | 1189 | 348 | 30.41 |
+| 0.45 | 0.7722 | 0.7795 | 0.7758 | 1715 | 506 | 485 | 22.21 |
+| **0.50** | **0.8908** | **0.7341** | **0.8049** | **1615** | **198** | **585** | **18.13** |
+| 0.55 | 0.9317 | 0.6764 | 0.7838 | 1488 | 109 | 712 | 15.97 |
+| 0.65 | 0.9704 | 0.5214 | 0.6783 | 1147 | 35 | 1053 | 11.82 |
+| 0.75 | 0.9878 | 0.3691 | 0.5374 | 812 | 10 | 1388 | 8.22 |
+
+Notebook's initial selection rule (`max F1 with recall >= 0.85`) chose `0.25` (recorded in `reports/phase2_calibration.json`, **left untouched**). **Final standalone decision overrides that rule to `confidence=0.50`** — highest validation F1 (0.804884), FP50 reduced 1861 → 198 (−89.36%) at the cost of recall 0.8859 → 0.7341. This is a validation-only decision; no tuning on test.
+
+Duplicate/NMS sensitivity (at 0.25): 647 suppressed by global NMS (14.516% of pre-NMS), **0** remaining pairs with IoU>0.60; NMS 0.55/0.60 gave F1 0.647575 / 0.645363 vs 0.648586 at 0.45 → **NMS IoU kept at 0.45**.
+
+Visual checks: 6 validation frames saved at `experiments/phase2_calibration/visual_checks/` (thr=0.25). **Not visually verified** in this session (image input unsupported); no FP cause (referees/spectators/sideline/bad boxes) is asserted.
+
+`reports/phase2_calibrated_test.json` is a single fixed-threshold (`0.25`) test evaluation with no tuning; it belongs to the original operating point, not the final standalone `0.50` configuration.
 
 ## 5. Local integration & scope
 
-- `models/best.pt` copied from Drive (not committed; `.gitignore` excludes `models/`, `*.pt`, videos).
-- `configs/phase2.yaml` sets `models/best.pt`, `classes: [player]`, `slicing.enabled: true`; default `configs/settings.yaml` (Phase 1) preserved.
-- CPU smoke on 3 frames of `data/samples/match.mp4`: 135 `player` detections (45/frame), mean conf 0.583, 2.49 FPS on CPU; no training on CPU.
-- `pytest tests/ -q`: 23 passed, 0 failed.
-- Scope remains offline batch processing; no Phase 3 implementation, no real-time requirement, no multi-camera. Results are limited to one training / one validation / one test match and should not be generalized without broader data.
+- `models/best.pt` copied from Drive (not committed; `.gitignore` excludes `models/`, `*.pt`, videos, outputs).
+- `configs/phase2.yaml` final standalone config: `models/best.pt`, `classes: [player]`, `slicing.enabled: true`, `1024x1080`/0.20 overlap, `imgsz: 640`, `iou: 0.45`, **`confidence: 0.50`**; default `configs/settings.yaml` (Phase 1) preserved.
+- CPU smoke 3 frames with final config: 77 `player` detections (25.67/frame), conf min 0.515 / mean 0.761, 2.50 FPS on CPU; no training on CPU.
+- `pytest tests/ -q`: 23 passed, 0 failed. E01–E04 benchmark files untouched.
+- **Phase 3 starting recommendations (unvalidated, not implemented):** ByteTrack detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`; evaluate with tracking metrics before adoption. Do not use standalone `0.50` as the tracker's detector floor.
+- Scope remains offline batch processing; no real-time requirement, no multi-camera. Results are limited to one training / one validation / one test match and should not be generalized without broader data.

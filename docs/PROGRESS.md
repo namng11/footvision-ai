@@ -23,6 +23,6 @@
 | 2.3 Smoke 1 epoch + full train | Done | Configured 20 epochs, **actual 6 epochs** (early stopping patience=5), best epoch 1, Tesla T4, ~225.7 s. Not 20 epochs trained. |
 | 2.4 E01–E04 benchmark | Done | 100 val + 100 test frames, full-frame GT after tile merge; E04 selected on val mAP50; `reports/phase2_evaluation.json`. |
 | 2.5 Evaluation audit | Done | One-to-one greedy matching, 101-point AP, IoU 0.50:0.05:0.95, zero-based frame alignment verified; **confidence-filtered AP at 0.25**; no GPU sync/warm-up in latency timing. Details in `docs/EXPERIMENTS.md`. |
-| 2.6 Confidence calibration notebook | Ready (awaiting Colab run) | `notebooks/phase2_calibrate_detector.ipynb` synced to Drive; 7 thresholds on val only, cached low-conf inference, PR/F1 curves, duplicate diagnostics, visual checks, optional single fixed-threshold test report. |
-| 2.7 Local integration | Done | `models/best.pt` copied from Drive (5.5 MB, `{0: 'player'}`), `configs/phase2.yaml`, CPU smoke (3 frames, 45 det/frame), 23/23 tests pass. |
-| 2.8 Docs | Done | `AGENTS.md`, `docs/RESULTS.md`, `docs/EXPERIMENTS.md`, `docs/PROGRESS.md`. |
+| 2.6 Confidence calibration | Done (Colab) | `notebooks/phase2_calibrate_detector.ipynb` on val `118575` (100 frames), single `conf=0.05` cached pass, 7 thresholds. Notebook's initial rule (recall>=0.85) selected 0.25; **final decision overrides to `conf=0.50`** by highest validation F1 (0.804884). Original `reports/phase2_calibration.json` left untouched. NMS kept 0.45. |
+| 2.7 Local integration | Done | `models/best.pt` local copy (5.5 MB, `{0: 'player'}`), `configs/phase2.yaml` final `confidence: 0.50`, CPU smoke 3 frames (25.67 det/frame, min conf 0.515), 23/23 tests pass, `.gitignore` verified. |
+| 2.8 Docs & Phase 3 recommendations | Done | `AGENTS.md`, `docs/RESULTS.md`, `docs/EXPERIMENTS.md`, `docs/PROGRESS.md`; ByteTrack starting thresholds recorded as unvalidated recommendations. |
