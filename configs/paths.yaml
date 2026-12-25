@@ -1,0 +1,43 @@
+# Shared path configuration (local + Google Colab).
+# Do not hardcode machine-specific absolute paths in code; resolve via this config + env var.
+
+drive:
+  project_name: FootVisionAI
+  # Environment variable override (highest priority)
+  env_var: FOOTVISION_DRIVE_ROOT
+  # Colab mount root
+  colab_root: /content/drive/MyDrive/FootVisionAI
+  # Generic local candidates checked in order (Drive Desktop defaults)
+  local_candidates:
+    - G:/My Drive/FootVisionAI
+    - H:/My Drive/FootVisionAI
+    - I:/My Drive/FootVisionAI
+    - ~/My Drive/FootVisionAI
+    - ~/Google Drive/My Drive/FootVisionAI
+    - ~/Google Drive/FootVisionAI
+
+# Paths relative to the resolved FootVisionAI drive root
+dataset:
+  mot_root: datasets/mot
+  clips:
+    - datasets/mot/clips/117093.mp4
+    - datasets/mot/clips/118575.mp4
+    - datasets/mot/clips/118578.mp4
+  annotations:
+    - datasets/mot/117093.txt
+    - datasets/mot/118575.txt
+    - datasets/mot/118578.txt
+
+artifacts:
+  notebooks: notebooks
+  checkpoints: checkpoints
+  experiments: experiments
+  reports: reports
+  exported_models: exported_models
+
+# Local repository paths (relative to repo root)
+local:
+  repo_data: data
+  repo_outputs: outputs
+  repo_models: models
+  sample_video: data/samples/match.mp4
