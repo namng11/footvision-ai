@@ -1,0 +1,54 @@
+# Phase 3.1 post-benchmark refinement config.
+# Phase 3 benchmark (configs/phase3.yaml + reports/phase3_tracking_evaluation.json) is preserved unchanged.
+# Detector weights, detector confidence floor, global NMS and ByteTrack A_recommended are
+# identical to Phase 3 to isolate the effect of Pitch ROI Filtering.
+
+model:
+  weights: models/best.pt
+  confidence: 0.10
+  iou: 0.45
+  nms_iou: 0.45
+  image_size: 640
+  device: auto
+  classes:
+    - player
+
+slicing:
+  enabled: true
+  tile_width: 1024
+  tile_height: 1080
+  horizontal_overlap: 0.20
+
+# Post-NMS, pre-ByteTrack pitch ROI filtering using bottom-center foot points.
+# Disabled until the user annotates the visible pitch boundary on a representative
+# validation frame (118575 frame 1500) with tools/annotate_pitch_roi.py.
+roi:
+  enabled: false
+  name: 118575_pitch
+  tolerance_px: 12.0
+  source_frame: 1500
+  source_note: "PENDING: manual polygon from visible pitch boundary on 118575 frame 1500"
+  polygon: []   # [[x1, y1], [x2, y2], ...] in full-frame 4096x1080 pixel coords
+
+tracker:
+  track_high_thresh: 0.50
+  track_low_thresh: 0.10
+  new_track_thresh: 0.55
+  track_buffer: 30
+  match_thresh: 0.80
+  fuse_score: true
+
+team:
+  enabled: true
+  min_reliable_tracks: 2
+  min_observations_per_track: 3
+  min_cluster_distance: 8.0
+  min_votes: 2
+  min_vote_fraction: 0.65
+  random_state: 42
+  # Qualitative only; no team GT in MOT txt. Goalkeepers with distinct kit are not forced
+  # into either cluster (unknown abstention remains active).
+
+pitch:
+  calibration_valid: false
+  coordinate_mode: image_space

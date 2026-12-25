@@ -37,4 +37,14 @@
 | 3.4 Pipeline, viz, CLI, CSV | Done | `src/tracking_pipeline.py`, `src/visualizer.py` (team colors, IDs, normalized minimap banner), `src/tracking_pipeline.export_tracking_csv`, `configs/phase3.yaml`, `main_phase3.py`. |
 | 3.5 MOT evaluation + tests | Done | `src/evaluate_tracking.py` via `motmetrics` (MOTA/MOTP/IDF1/IDSW/FP/FN), `tests/test_phase3.py`; **31 passed**. |
 | 3.6 CPU smoke | Done | 12 contiguous frames on `data/samples/match.mp4`, 301 track rows, 26 unique temporary IDs, continuity OK, 0.806 end-to-end FPS on CPU (not a MOT benchmark). |
-| 3.7 Colab notebook | Ready (awaiting run) | `notebooks/phase3_tracking_evaluation.ipynb` + shared modules + `phase3.yaml` synced to Drive; fixed contiguous clips, cached detections, 3-config val sweep, single fixed test eval, team/calibration/artifacts. **No MOT tracking metrics claimed yet.** |
+| 3.7 Colab notebook | Done | `notebooks/phase3_tracking_evaluation.ipynb` ran on Colab T4; A_recommended selected on val. See `docs/RESULTS.md` Phase 3 section and `reports/phase3_tracking_evaluation.json`. |
+
+## Phase 3.1 — Post-benchmark refinement & calibration investigation
+
+| Task | Status | Notes |
+| --- | --- | --- |
+| 3.1.1 Review Phase 3 artifacts | Done | Verified quantitative error signals from `reports/phase3_tracking_evaluation.json` and `experiments/phase3/demo/test_tracking.csv`: 7 persistent static tracks (1613 rows, all `team_a`), incl. track 19 static foot (2461.7, 879.2) for 250 frames; team imbalance 4475 `team_a` / 2164 `team_b` / 329 `unknown`. Visual frame/video inspection unavailable in this environment (no image input). |
+| 3.1.2 Pitch ROI module + annotation tool | Done (config awaiting user polygon) | `src/pitch_roi.py` (multi-point polygon, bottom-center foot, `cv2.pointPolygonTest` + tolerance, preview export), `tools/annotate_pitch_roi.py`, `configs/phase3_refinement.yaml` (`roi.enabled=false`, `polygon: []`), wired post-NMS/pre-ByteTrack in `src/tracking_pipeline.py`. |
+| 3.1.3 Tests + CPU smoke | Done | `tests/test_pitch_roi.py`: inside/outside concave polygon, boundary tolerance, bottom-center, disabled, empty, tracker update, calibration validity; **37 passed**. CPU smoke 8 frames: R0 744 dets / 197 rows; synthetic-footprint R1 165 removed / 172 rows; continuity OK (not a benchmark). |
+| 3.1.4 Official calibration investigation | Done (blocked on gated files) | HF dataset README + official `SoccerTrack-v2` docs confirm `raw/<match>` (65 keypoints, fisheye intrinsics/distortion + homography + mapx/mapy) and `gsr/` (105x68 m centre-origin metric pitch coords, team/role). Gated 401 without token; `mot/README.md` states 4-min clip window relative to full panorama is undocumented and clips are 4096x1080 (panorama 4096x1504). `calibration_valid=false` pending verification. |
+| 3.1.5 Colab notebook | Ready (`PHASE_3_1_INPUT_REQUIRED`) | `notebooks/phase3_refinement.ipynb` + `phase3_refinement.yaml` + `src/{pitch_roi,tracking_pipeline}.py` synced to Drive; R0/R1 val ablation, preview, team demo, optional HF_TOKEN calibration-cell, separate output reports. Awaiting manual ROI polygon and HF_TOKEN. |

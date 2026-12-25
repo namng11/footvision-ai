@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from src.detector import Detection, PlayerDetector
+from src.pitch_roi import PitchROI
 from src.team_classifier import TEAM_LABELS, TeamClassifier, TorsoFeature, extract_torso_feature
 from src.tracker import ByteTrackWrapper, Track
 from src.video import VideoMetadata, VideoReader
@@ -45,6 +46,35 @@ class DetectionCache:
     features_by_frame: dict[int, list[TorsoFeature]]
     detection_time_sec: float
     detector_config: dict
+    detections_before_roi: int = 0
+    removed_by_roi: int = 0
+    roi_config: Optional[dict] = None
+
+    def with_roi(self, roi: PitchROI) -> "DetectionCache":
+        """Return a new cache with post-NMS pitch ROI filtering applied (no re-detection)."""
+        if not roi.enabled:
+            return self
+        kept_by_frame: dict[int, list[Detection]] = {}
+        feats_by_frame: dict[int, list[TorsoFeature]] = {}
+        removed = 0
+        for fid in self.frame_ids:
+            dets = self.detections_by_frame.get(fid, [])
+            feats = self.features_by_frame.get(fid, [])
+            keep_idx = [i for i, d in enumerate(dets) if roi.contains_foot((d.x1 + d.x2) / 2.0, d.y2)]
+            kept_by_frame[fid] = [dets[i] for i in keep_idx]
+            feats_by_frame[fid] = [feats[i] if i < len(feats) else TorsoFeature(0, 0, 0, 0, False) for i in keep_idx]
+            removed += len(dets) - len(keep_idx)
+        return DetectionCache(
+            meta=self.meta,
+            frame_ids=list(self.frame_ids),
+            detections_by_frame=kept_by_frame,
+            features_by_frame=feats_by_frame,
+            detection_time_sec=self.detection_time_sec,
+            detector_config=dict(self.detector_config),
+            detections_before_roi=self.detections_before_roi or sum(len(v) for v in self.detections_by_frame.values()),
+            removed_by_roi=removed,
+            roi_config=roi.to_config(),
+        )
 
 
 def detect_and_cache(
@@ -52,8 +82,10 @@ def detect_and_cache(
     video_path: str | Path,
     start_frame: int = 0,
     end_frame: Optional[int] = None,
+    roi: Optional[PitchROI] = None,
 ) -> DetectionCache:
     """Run sliced detection once over a contiguous frame range, caching full-frame boxes."""
+    roi = roi or PitchROI.disabled()
     with VideoReader(video_path) as reader:
         meta = reader.get_metadata()
         last = meta.frame_count if end_frame is None else min(int(end_frame), meta.frame_count)
@@ -62,14 +94,18 @@ def detect_and_cache(
         frame_ids: list[int] = []
         detections_by_frame: dict[int, list[Detection]] = {}
         features_by_frame: dict[int, list[TorsoFeature]] = {}
+        before_roi = 0
         t0 = time.perf_counter()
         for fid, ts, frame in reader.frames(max_frames=last - start_frame, start_frame=start_frame):
             dets = detector.detect_frame(frame, frame_id=fid, timestamp=ts, sliced=True)
+            before_roi += len(dets)
             frame_ids.append(fid)
+            if roi.enabled:
+                dets, _ = roi.filter_detections(dets)
             detections_by_frame[fid] = dets
             features_by_frame[fid] = [extract_torso_feature(frame, (d.x1, d.y1, d.x2, d.y2)) for d in dets]
         elapsed = time.perf_counter() - t0
-    return DetectionCache(
+    cache = DetectionCache(
         meta=meta,
         frame_ids=frame_ids,
         detections_by_frame=detections_by_frame,
@@ -85,7 +121,11 @@ def detect_and_cache(
             "horizontal_overlap": detector.horizontal_overlap,
             "allowed_classes": sorted(detector.allowed_classes) if detector.allowed_classes else None,
         },
+        detections_before_roi=before_roi,
+        removed_by_roi=before_roi - sum(len(v) for v in detections_by_frame.values()),
+        roi_config=roi.to_config() if roi.enabled else None,
     )
+    return cache
 
 
 def _track_to_row(track: Track, width: int, height: int) -> dict:
@@ -176,6 +216,9 @@ def run_tracker_on_cache(
         "detection_fps": round(len(cache.frame_ids) / max(1e-6, cache.detection_time_sec), 3),
         "end_to_end_fps": round(len(cache.frame_ids) / max(1e-6, total_time), 3),
         "total_detections": sum(len(v) for v in cache.detections_by_frame.values()),
+        "detections_before_roi": cache.detections_before_roi,
+        "removed_by_roi": cache.removed_by_roi,
+        "roi_config": cache.roi_config,
         "avg_detections_per_frame": round(
             sum(len(v) for v in cache.detections_by_frame.values()) / max(1, len(cache.frame_ids)), 3
         ),

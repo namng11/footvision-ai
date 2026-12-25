@@ -112,3 +112,27 @@ Detection runs **once per clip** at `conf=0.10` with sliced tiles `1024x1080` / 
 
 ### Local verification (before Colab)
 `pytest tests/ -q` → **31 passed** (contract, empty frames, reset, torso crop bounds, team voting/unknown, pitch validation, CSV schema, MOT alignment). CPU smoke on 12 frames of `data/samples/match.mp4`: 301 track rows, 26 unique temporary IDs, continuity OK, 0.806 end-to-end FPS. No MOT tracking metrics claimed until the Colab notebook runs.
+
+---
+
+## 7. Phase 3.1 post-benchmark refinement protocol (`notebooks/phase3_refinement.ipynb`)
+
+Post-benchmark because Phase 3 test results were already inspected. **No test-match tuning and no overwrite of Phase 3 reports.** Validation only: `118575` `[1500,1750)`, 250 contiguous frames, 5500 GT boxes.
+
+| Run | Pipeline | Purpose |
+|---|---|---|
+| R0 | Phase 3 original (sliced detection → global NMS 0.45 → ByteTrack A_recommended) | Baseline reference |
+| R1 | R0 + Pitch ROI Filtering (post-NMS, pre-ByteTrack) | Measure impact of removing off-pitch false detections |
+
+Detector weights (`exported_models/best.pt`), conf floor `0.10`, slicing `1024x1080`/0.20/`imgsz=640`, global NMS `0.45`, ByteTrack `A_recommended` (`0.50/0.10/0.55/30/0.80/fuse=True`), GT and evaluator (`motmetrics`, IoU 0.50) are held fixed. Validation detections are cached **once**; R1 uses `DetectionCache.with_roi()` so no repeated YOLO inference occurs. Reported metrics: IDF1, MOTA, MOTP, ID switches, FP, FN, unique track IDs, removed detections, processing FPS, plus FP/FN trade-off. If R1 degrades validation quality significantly, the original pipeline is kept.
+
+### ROI methodology
+Manual multi-point polygon annotation of the **visible pitch boundary** on representative validation frame `118575` frame 1500 using `tools/annotate_pitch_roi.py` (OpenCV GUI; left-click vertices, `z` undo, `r` reset, `s` save YAML + preview PNG). Stored per-camera/per-video in `configs/phase3_refinement.yaml` (`roi.enabled`, `polygon`, `tolerance_px`, `source_frame`, `source_note`), toggleable via config and never hardcoded in the detector. Filtering uses bottom-center foot `(x1+x2)/2, y2` and `cv2.pointPolygonTest(contour, foot, True) >= -tolerance_px`, supporting concave boundaries of panoramic projection; no bounding-rectangle shortcut, no forced 22 detections/tracks, no GT/IDs/test metrics used to build the polygon. The number of removed detections is recorded before ByteTrack, and a preview image is exported for user verification.
+
+### Calibration investigation findings (official sources)
+- Hugging Face `atomscott/soccertrack-v2` card (`raw/` = 65 hand-annotated pitch keypoints per match, distortion maps, camera intrinsics; `gsr/` = frame-level metric pitch coordinates, jersey numbers, persistent IDs, roles, team sides; 20 panoramic half-match videos; 25 fps; 105 m x 68 m centre-origin pitch).
+- Official `AtomScott/SoccerTrack-v2` repo: `docs/calibration.md`, `docs/ground_truth_creation.md`, `docs/format-gsr.md`, `src/calibration/generate_calibration_mappings.py` → `cv2.fisheye.calibrate` on 65 `(x_m, y_m) -> (u, v)` keypoints, `cv2.fisheye.undistortPoints` + `estimateNewCameraMatrixForUndistortRectify` + `initUndistortRectifyMap` (`mapx/mapy`), homography for pitch-plane projection. HF API file listing for `raw/118575` confirms `<match>_keypoints.json` (3.6 KB), `<match>_camera_intrinsics.npz` (2 KB), `<match>_homography.npy` (200 B), `<match>_mapx.npy` (17.7 MB), `<match>_mapy.npy` (8.8 MB).
+- **Blockers:** files are gated (401 without `HF_TOKEN`); none exist on Drive; `datasets/mot/README.md` says the 10-minute/4-minute clip window within the full match is undocumented, and MOT clips are 4096x1080 while panorama GSR declares 4096x1504 for 8 matches → crop/scale relationship and clip-to-half frame offset are unverified. Manual landmark calibration / piecewise mapping cannot be validated without verified landmark imagery and independent check points. Therefore `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`. Cell 6 of the notebook accepts `HF_TOKEN` from Colab Secrets and downloads only the small calibration files for verification; no tokens in source/logs.
+
+### Local verification (Phase 3.1)
+`pytest tests/ -q` → **37 passed** (adds `tests/test_pitch_roi.py`: concave polygon inside/outside, bottom-center foot, boundary tolerance, disabled behavior, empty detections, ROI cache → tracker continuity, calibration validity). CPU smoke (8 contiguous frames of `data/samples/match.mp4`, synthetic footprint only): R0 744 detections / 197 rows; R1 165 removed / 172 rows; both `frame_continuity_ok=true`. No R0/R1 MOT metrics claimed until the GPU notebook runs with a user-supplied polygon.

@@ -157,3 +157,35 @@ Detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.
 
 ### Local CPU smoke (not a MOT benchmark)
 12 contiguous frames of `data/samples/match.mp4` via `main_phase3.py --config configs/phase3.yaml --max-frames 12`: 1118 raw detections, 301 track rows, 26 unique temporary track IDs, `frame_continuity_ok=true`, team counts `team_a:24 / team_b:246 / unknown:31` (qualitative on overlay demo clip), `pitch_x/y` null, end-to-end `0.806 FPS` on CPU (detection dominates; tracking update 0.133 s for 12 frames). Unit tests: **31 passed** (`pytest tests/ -q`).
+
+---
+
+## Phase 3 — Final measured Colab results (original benchmark, preserved unchanged)
+
+`reports/phase3_tracking_evaluation.json`, selected config `A_recommended`, IoU 0.50, `motmetrics` MOTP convention = mean(1 − IoU) (lower is better). Both clips: 250 contiguous frames, 5500 GT boxes, 22 GT IDs.
+
+| Metric | Validation `118575` `[1500,1750)` | Test `118578` `[3000,3250)` |
+|---|---:|---:|
+| IDF1 | 0.7259 | 0.5884 |
+| MOTA | 0.6753 | 0.4795 |
+| MOTP | 0.2467 | 0.2312 |
+| ID switches | 29 | 55 |
+| False positives | 536 | 2138 |
+| False negatives | 1221 | 670 |
+| Unique predicted track IDs | 39 | 77 |
+| Processing FPS | 8.29 | 6.723 |
+
+Validation sweep (same cached detections): B_permissive IDF1 0.6130 / MOTA 0.3922 / FP 2291; C_short_buffer IDF1 0.7121 / MOTA 0.6687 / FP 539. Short-clip results only, not full-match benchmarks.
+
+### Error analysis (artifact-verified)
+From `experiments/phase3/demo/test_tracking.csv` (6968 rows, 77 temporary track IDs):
+- **7 persistent static false tracks** (≥100 frames, centroid std < 5 px) account for **1613 rows (23.1%)**: IDs 19 (foot 2461.7, 879.2; 9.5x55 box; conf 0.65; all 250 frames), 20 (857.0, 248.7), 22 (2848.3, 141.8), 23 (1718.5, 89.2), 24 (1412.9, 135.3), 36 (2496.0, 108.0), 53 (1695.9, 87.1). All 7 are labelled `team_a` (mean team_confidence 0.42–0.63), directly biasing team counts.
+- Team distribution `team_a: 4475`, `team_b: 2164`, `unknown: 329`; cluster sizes 45 vs 17 reliable tracks, separation 33.41. Imbalance is consistent with static false tracks being absorbed into the larger cluster.
+- Track fragmentation is reflected by 77 predicted IDs over 22 GT IDs and 55 ID switches on the test clip.
+- **Visual confirmation not possible in this environment** (no image input); the static-track findings are quantitative from the exported CSV/video metadata only, and no cause beyond "stationary detection not moving like a player" is asserted.
+
+## Phase 3.1 — Post-benchmark refinement (awaiting user input)
+
+`configs/phase3_refinement.yaml` isolates Pitch ROI Filtering (post-NMS, pre-ByteTrack) with detector weights, conf floor 0.10, global NMS 0.45 and ByteTrack A_recommended unchanged. `src/pitch_roi.py` uses a configurable multi-point polygon, bottom-center foot point, `cv2.pointPolygonTest` signed distance with `tolerance_px`, and exports an ROI preview for visual verification. ROI is **disabled** until a manual polygon from the visible pitch boundary on validation frame `118575` frame 1500 is supplied via `tools/annotate_pitch_roi.py`. No polygon or tolerance is derived from GT boxes/IDs or test metrics. **No R0/R1 GPU ablation metrics exist yet**; `notebooks/phase3_refinement.ipynb` will produce `reports/phase3_refinement.json` without overwriting Phase 3 artifacts.
+
+**Official calibration investigation:** SoccerTrack v2 README and official `SoccerTrack-v2` repo confirm per-match `raw/<match>/` calibration (65 hand-annotated pitch keypoints, fisheye intrinsics K/D/Knew, homography, `mapx/mapy`) and `gsr/` metric pitch coordinates (105 m x 68 m, centre origin, `x` right / `y` near touchline, 25 fps). Files on Hugging Face are gated (401 without `HF_TOKEN`); none are on Drive. MOT clip-to-full-match window is undocumented (`datasets/mot/README.md`) and clips are 4096x1080 while panorama GSR declares 4096x1504 for 8 matches, so official calibration cannot be applied without verifying clip geometry and independent check-point residuals. `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`; Phase 4 metric analytics remain deferred.
