@@ -210,4 +210,20 @@ Manual readings on raw frame 1500 at four penalty arc/area intersections absent 
 
 Mean 2.1229 m, maximum 3.9124 m exceeds the existing 2 m maximum criterion. Even the best integer perturbation within ±3 px per axis for left far gives 2.8191 m. This sensitivity check does not establish survey accuracy. The 65 calibration references alone give median/max errors of 7.6445/27.8066 px and 1.7726/10.9385 m; they are not independent.
 
-416/4569 candidate foot projections fall outside the pitch. This diagnostic includes boundary tolerance and potential detection errors; it cannot establish calibration quality alone. All 4569 original CSV rows retain `calibration_valid=false`, `coordinate_mode=image_space`, blank `pitch_x/y`. No metric approval for 118578. Phase 4 options pending approval: image-space heatmaps, trajectories, track duration and relative movement only. No metres travelled or km/h.
+416/4569 candidate foot projections fall outside the pitch. This diagnostic includes boundary tolerance and potential detection errors; it cannot establish calibration quality alone. All 4569 original CSV rows retain `calibration_valid=false`, `coordinate_mode=image_space`, blank `pitch_x/y`. No metric approval for 118578.
+
+## Phase 4 — Observed movement in image space
+
+Validation 118575 R1, frames [1500,1750), timestamps [60,70) s, 4096×1080 at 25 fps. `experiments/phase3_refinement/validation_tracking.csv` provided 4569 observations across 38 temporary IDs. No duplicate ID/frame or ID/time pairs, invalid rows, timestamp breaks or rejected jumps. 19 gaps split observations into 57 runs; 4512 adjacent steps contributed to pixel paths.
+
+| Group | Temporary IDs | Samples | Mean sample confidence |
+|---|---:|---:|---:|
+| team_a | 14 | 2237 | 0.7302 |
+| team_b | 22 | 2180 | 0.6168 |
+| unknown | 2 | 152 (3.33%) | 0.6399 |
+
+Median track length 95 frames (range 6–250); 7 IDs below 25 observations, 12 with multiple runs. Mean within-span coverage 96.41%; median 100%. Mean of per-ID mean confidences 0.6361. These describe observation quality; a short track can be valid. Temporary IDs can split or switch and cannot count real players. No team accuracy inferred.
+
+ID 36 illustrates the distinction: 15 observed frames (0.60 s) across 23 frame slots (0.92 s), 65.22% coverage, 2 runs, 13 valid steps, 18.62 px. The missing interval contributes no displacement. Perspective, camera geometry, detection jitter and ID switches limit interpretation. Pixel paths cannot support physical performance rankings.
+
+Local run: 25.163 s from CLI main entry through plot generation, excluding imports, final JSON write and Drive upload. 13 PNGs, three CSVs and one summary JSON. Drive reports: `reports/phase4_summary.json`, `reports/phase4_status.json`.

@@ -1,0 +1,13 @@
+# Drive-relative inputs for the primary validation demo.
+tracking_csv: experiments/phase3_refinement/validation_tracking.csv
+video: datasets/mot/clips/118575.mp4
+roi_config: configs/phase3_refinement.yaml
+frame: 1500
+frame_size: [4096, 1080]
+fps: 25
+max_step_px: 25
+short_track_frames: 25
+min_visual_frames: 1
+heatmap_bins: [512, 135]
+sigma_bins: 1.5
+individual_examples: 2

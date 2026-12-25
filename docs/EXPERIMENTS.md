@@ -144,3 +144,19 @@ Use `python main_phase3.py --config configs/phase3_refinement.yaml --video <path
 3. [Half trimming](https://github.com/AtomScott/SoccerTrack-v2/blob/main/src/video_utils/trim_video_into_halves.py) treats padding as milliseconds (8436000/12002000 and 1901000/5516000). MOT-to-half offset remains unknown. Six 64×64 patches from frame 1500 matched within 1 px in ±16 px searches at frames 1562, 1625, 1687 and 1749. Sampled stability supports a static spatial check without time alignment. GSR joins would require synchronization.
 4. [Calibration](https://github.com/AtomScott/SoccerTrack-v2/blob/main/docs/calibration.md), [H estimation](https://github.com/AtomScott/SoccerTrack-v2/blob/main/scripts/calibration/calculate_homography.py) and [projection](https://github.com/AtomScott/SoccerTrack-v2/blob/main/src/coordinate_conversion/convert_pitch_plane_to_image_plane.py): H maps corner-origin pitch metres to rectified pixels. Forward: H, inverse Knew, fisheye distortion using K,D. Inverse: `fisheye.undistortPoints(K,D,P=Knew)` then inverse H. `PanoramaCandidate` is isolated from production mapping.
 5. Four checks read independently after fixing the transform, assuming standard [IFAB Law 1](https://www.theifab.com/laws/latest/the-field-of-play/) markings: x=16.5 or 88.5, y=34 ± sqrt(9.15² − 5.5²). These are manual estimates, not survey measurements. `PitchMapper.from_homography` tested rectified checks only. Left-side errors exceed 2 m. No correction fitted to checks; retain image-space fallback.
+
+## 8. Phase 4 — CPU observation analytics
+
+```bash
+python main_phase4.py --sync
+python main_phase4.py --track-id 1 --frames 1500 1600 --out outputs/example
+python main_phase4.py --csv tracking.csv --video 118575.mp4 --frame 1500 --roi configs/phase3_refinement.yaml --team team_a --seconds 60 65
+```
+
+Default inputs resolve via `src.paths`. Custom CSVs disable implicit video and polygon; supply the matching source video or `--image frame.png --fps 25`. With neither, set native dimensions and FPS in `configs/phase4.yaml` for a blank canvas. Use absolute source timestamps and frame IDs, exclusive stops. Optional `--no-roi` disables the display mask. Only the default demo supports `--sync`. Custom selections write to `outputs/phase4_custom/` unless overridden.
+
+- Keep raw CSV files intact. Validate uncalibrated mode and blank pitch fields, finite numeric inputs and in-frame boxes. Sort by ID/frame, keep highest confidence per duplicate frame and earliest frame per repeated timestamp within ID. Unknown labels remain separate. Preserve raw feet alongside recomputed box bottom-centres in `observations.csv`.
+- Count one observation as one frame period. Observed seconds = count/FPS; span = (last − first + 1)/FPS. Coverage = observed/span. Team track-seconds sum concurrent observations; they can exceed clip duration.
+- Sum Euclidean pixel steps within ID only. Require adjacent frames, positive timestamp increments within 0.00011 s of 1/FPS (CSV rounding), and at most 25 px per step. This configurable image heuristic has no physical interpretation. Each break starts a new run. No position smoothing or interpolation. Short means fewer than 25 observed frames; visualization minimum defaults to 1.
+- Heatmaps use a 512×135 histogram and Gaussian σ=1.5 bins, independently scaled colorbars, panoramic RGB background, strict matching polygon display mask after smoothing. The mask does not change statistics. Color measures observed sample density; no possession or tactical inference. Trajectories mark first and last observation. Examples use longest observed IDs per group, capped at two.
+- `track_statistics.csv`, `team_statistics.csv`, `observations.csv`, `analytics_summary.json`, `track_length_distribution.png`, plus heatmaps and trajectories for all, A, B, unknown, IDs 1 and 3. The JSON manifest lists files in `outputs/phase4/` and its Drive mirror. Archived test data was checked for schema and metadata only.

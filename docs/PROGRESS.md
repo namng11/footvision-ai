@@ -49,3 +49,10 @@
 | 3.1.4 Official files | Done | Inspected keypoints, intrinsics, homographies and temporal padding for both matches. |
 | 3.1.5 Colab refinement | Done | 118575 validation only. R1 removed 6629/17067 detections, FP fell 45.90%, FN unchanged. Original Phase 3 preserved. |
 | 3.1.6 Geometry | Completed with fallback | On 118575 the independent maximum residual was 3.9124 m (limit 2 m). Image-space only. See `docs/RESULTS.md` and `docs/EXPERIMENTS.md`. 40 tests passed. |
+
+## Phase 4 — Completed: image-space movement analytics
+
+- Audited validation and archived test CSVs and demo metadata. Used validation only for analytics. The 100-frame demo covers part of the 250-frame CSV; overlays use original frame 1500.
+- Implemented reusable observation processing, statistics, plots and CLI. Generated 17 files under `outputs/phase4/`, verified byte equality with Drive `experiments/phase4/` and checked both Phase 4 reports.
+- 52 tests passed. Checked all 38 path sums and segment counts separately against the original CSV. CLI selection of ID 1, team A, frames [1500,1525) and seconds [60,60.4) returned 10 samples.
+- No calibration changes, training, tracking rerun or dashboard. Phase 5 awaits approval.
