@@ -76,5 +76,39 @@ Visual checks: 6 validation frames saved at `experiments/phase2_calibration/visu
 - `configs/phase2.yaml` final standalone config: `models/best.pt`, `classes: [player]`, `slicing.enabled: true`, `1024x1080`/0.20 overlap, `imgsz: 640`, `iou: 0.45`, **`confidence: 0.50`**; default `configs/settings.yaml` (Phase 1) preserved.
 - CPU smoke 3 frames with final config: 77 `player` detections (25.67/frame), conf min 0.515 / mean 0.761, 2.50 FPS on CPU; no training on CPU.
 - `pytest tests/ -q`: 23 passed, 0 failed. E01–E04 benchmark files untouched.
-- **Phase 3 starting recommendations (unvalidated, not implemented):** ByteTrack detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`; evaluate with tracking metrics before adoption. Do not use standalone `0.50` as the tracker's detector floor.
+- **Phase 3 starting recommendations (implemented locally; unvalidated until Colab run):** ByteTrack detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`; evaluate with tracking metrics before adoption. Do not use standalone `0.50` as the tracker's detector floor.
 - Scope remains offline batch processing; no real-time requirement, no multi-camera. Results are limited to one training / one validation / one test match and should not be generalized without broader data.
+
+---
+
+## 6. Phase 3 evaluation protocol (`notebooks/phase3_tracking_evaluation.ipynb`, awaiting Colab run)
+
+### Fixed contiguous clips (declared before any run)
+| Split | Match | Frame range (zero-based, `[start, end)`) | Duration @25 fps |
+|---|---|---|---:|
+| Validation (config selection) | 118575 | `[1500, 1750)` | 10 s |
+| Held-out test (one-shot) | 118578 | `[3000, 3250)` | 10 s |
+
+Unlike Phase 2's 100 uniformly sampled detection frames, tracking uses **contiguous** frames so Kalman prediction and track continuity are meaningful. MOT GT is 0-based (`0..5999`), aligned to `CAP_PROP_POS_FRAMES`.
+
+### Tracker configurations compared on validation (max 3, cached detections)
+| Name | high | low | new | buffer | match_thresh | fuse_score |
+|---|---:|---:|---:|---:|---:|---|
+| A_recommended | 0.50 | 0.10 | 0.55 | 30 | 0.80 | True |
+| B_permissive | 0.40 | 0.10 | 0.45 | 30 | 0.80 | True |
+| C_short_buffer | 0.50 | 0.10 | 0.55 | 15 | 0.90 | True |
+
+Detection runs **once per clip** at `conf=0.10` with sliced tiles `1024x1080` / overlap `0.20` / `imgsz=640` / global NMS `0.45`; predictions + torso features are cached, then each tracker config runs on the same cache. Selection rule: **max validation IDF1, tie-break MOTA**. No tuning on test.
+
+### Evaluator conventions (`src/evaluate_tracking.py`)
+- `motmetrics 1.4` `MOTAccumulator`: cost = `1 - IoU`; pairs with `IoU < 0.50` set to NaN (cannot match); zero-based frame-by-frame update over the entire contiguous range including empty frames.
+- Reported: `IDF1`, `MOTA`, `MOTP` (**motmetrics convention: mean(1 - IoU) over matched pairs, lower is better** — not Euclidean-distance MOTP), `num_switches` (ID switches), false positives (`num_false_positives`), false negatives (`num_misses`), predicted unique track IDs, processing FPS, `frame_continuity_ok`.
+- Predicted IDs come solely from ByteTrack; GT IDs are used only for matching metrics (no identity leakage). Short-clip metrics are **not** full-match benchmarks.
+
+### Calibration feasibility & team classification
+- Drive `datasets/` contains only `mot/*.txt` + `mot/clips/*.mp4`; no `raw/` (65 keypoints, homography, `mapx/mapy`), no `gsr/`. Full-match panorama calibration is **not** assumed valid for the 4-minute MOT clips or their frame coordinates, and manual landmark calibration is not attempted without verified landmark imagery/GT.
+- `PitchMapper.from_homography` validates residuals on independent check points before enabling metric mode; current run uses `PitchMapper.uncalibrated()` → `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`, normalized minimap explicitly labelled "NOT METRIC". No distance/speed/heatmap.
+- Team labels from grass-masked LAB torso features + single KMeans(k=2) fit on reliable tracks + temporal voting; `unknown` allowed. MOT txt has 22 player IDs only, no team labels → **qualitative evaluation / annotated demo examples only, no team accuracy claimed**.
+
+### Local verification (before Colab)
+`pytest tests/ -q` → **31 passed** (contract, empty frames, reset, torso crop bounds, team voting/unknown, pitch validation, CSV schema, MOT alignment). CPU smoke on 12 frames of `data/samples/match.mp4`: 301 track rows, 26 unique temporary IDs, continuity OK, 0.806 end-to-end FPS. No MOT tracking metrics claimed until the Colab notebook runs.

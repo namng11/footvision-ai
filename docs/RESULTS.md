@@ -138,6 +138,22 @@ NMS IoU stays `0.45`: duplicate diagnostics at 0.25 showed 14.52% global-NMS sup
 
 `reports/phase2_calibrated_test.json` records a single fixed-threshold (`0.25`, the notebook's val-selected threshold) test evaluation; no threshold or NMS tuning was performed on test, and it is not used to select the final `0.50` standalone threshold. E01–E04 benchmark files are unchanged.
 
-### Phase 3 (unimplemented) ByteTrack starting recommendations
+### Phase 3 (local implementation; Colab evaluation pending) ByteTrack starting recommendations
 
 Detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`. These are starting points only, **not evaluated with tracking metrics**; standalone `0.50` must not be used as the detector confidence floor for ByteTrack (tracker needs low-confidence detections for association).
+
+---
+
+## Phase 3 — Tracking / Team / Pitch Mapping (local implementation only)
+
+**No MOT tracking metrics are claimed yet.** `notebooks/phase3_tracking_evaluation.ipynb` must run on Colab GPU to produce measured IDF1/MOTA/MOTP/IDSW results in `reports/phase3_tracking_evaluation.json`.
+
+### Architecture
+`video frame → sliced E04 detection (conf=0.10, tile 1024x1080, overlap 0.20, imgsz=640) → restore full-frame coords → global NMS IoU=0.45 → one ByteTrack update per frame (single instance per video) → team classification → pitch mapping → CSV + annotated demo`.
+
+- Tracker: Ultralytics `BYTETracker` (existing library, no custom tracking algorithm). Starting config `track_high=0.50`, `track_low=0.10`, `new_track=0.55`, `track_buffer=30`, `match_thresh=0.80`, `fuse_score=True`. Ultralytics' implementation has **no `frame_rate` parameter** (`track_buffer` is frame-based); video FPS is recorded in reports only. Track IDs are temporary within a video, not player identities.
+- Team classification: grass-masked LAB torso crop (25–75% x, 15–65% y), one deterministic `KMeans(k=2)` fit on reliable track-level color prototypes, stable per-video cluster → `team_a`/`team_b` mapping, temporal voting per track with `unknown` abstention. No team GT exists in MOT txt → **qualitative only, no accuracy claimed**.
+- Pitch mapping: no `datasets/raw/` calibration or `datasets/gsr/` on Drive for the 4-minute MOT clips; full-match panorama calibration is not assumed valid for them. `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`; minimap shows normalized image positions with explicit "NOT METRIC" banner. No distance/speed/heatmap computed.
+
+### Local CPU smoke (not a MOT benchmark)
+12 contiguous frames of `data/samples/match.mp4` via `main_phase3.py --config configs/phase3.yaml --max-frames 12`: 1118 raw detections, 301 track rows, 26 unique temporary track IDs, `frame_continuity_ok=true`, team counts `team_a:24 / team_b:246 / unknown:31` (qualitative on overlay demo clip), `pitch_x/y` null, end-to-end `0.806 FPS` on CPU (detection dominates; tracking update 0.133 s for 12 frames). Unit tests: **31 passed** (`pytest tests/ -q`).

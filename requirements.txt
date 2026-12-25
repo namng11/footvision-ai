@@ -7,3 +7,6 @@ pandas
 matplotlib
 pyyaml
 pytest
+scikit-learn
+motmetrics
+lap>=0.5.12

@@ -11,8 +11,10 @@
 ## Status / Roadmap
 - **Phase 1 DONE**: env checked, SoccerTrack v2 researched, sample video + YOLO11n COCO baseline (`person`,`sports ball` only), annotated video+CSV, tests/docs.
 - **Phase 2 COMPLETE** (Colab T4): split by match 300/100/100 (train `117093`, val `118575`, test `118578`), sliced `1024x1080`/20% overlap/`imgsz=640`, class `player`; configured 20 epochs but **actual 6** (early stopping, best epoch 1). E04 selected on val mAP50; original test benchmark at `conf=0.25`: mAP50 0.8977, mAP50-95 0.5352, recall 0.927, precision 0.516, 13.61 FPS (confidence-filtered AP; unsynchronized GPU timing). Calibration on val 100 frames selected **standalone `confidence=0.50`** by highest val F1 (0.8049; P 0.8908, R 0.7341, FP 1861→198 vs 0.25), overriding initial recall>=0.85 rule; NMS IoU kept 0.45. `models/best.pt` local copy, `configs/phase2.yaml` final standalone config. See `docs/RESULTS.md`, `docs/EXPERIMENTS.md`.
-- **Phase 3 (not implemented) ByteTrack starting recommendations (unvalidated):** detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`; do **not** use standalone `0.50` as tracker detector floor.
-- Phase 3: tracking/team/homography. Phase 4: analytics/evaluation. Phase 5: Streamlit/tests/release.
+- **Phase 3 IMPLEMENTED LOCALLY, AWAITING COLAB EVALUATION**: `src/tracker.py` (Ultralytics ByteTrack, one instance/video, one update/frame), `src/team_classifier.py` (LAB torso + 2-cluster KMeans + temporal voting), `src/pitch_mapper.py` (validated homography path + uncalibrated fallback), `src/tracking_pipeline.py`, `src/evaluate_tracking.py` (motmetrics), `configs/phase3.yaml`, `main_phase3.py`, 31 tests pass, CPU smoke OK. Notebook `notebooks/phase3_tracking_evaluation.ipynb` synced to Drive; **no MOT tracking metrics claimed until notebook runs**.
+- **Phase 3 config (unvalidated until Colab):** detector floor `0.10` (NOT standalone `0.50`), `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`, `track_buffer=30`; Ultralytics BYTETracker has no `frame_rate` parameter (frame-based buffer).
+- **Calibration status:** no `raw/` calibration or `gsr/` data on Drive for the 4-minute MOT clips → `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`, normalized minimap only (not meters); no distance/speed/heatmap.
+- Phase 4: analytics/evaluation (not started). Phase 5: Streamlit/tests/release (not started).
 - All metrics are real; no fake benchmarks. Offline processing only; limited generalization (1 train / 1 val / 1 test match).
 
 ## Environment
@@ -25,7 +27,7 @@
 - **Google Drive root (Colab):** `/content/drive/MyDrive/FootVisionAI/`
 - **Google Drive root (local, Drive Desktop):** resolve via `FOOTVISION_DRIVE_ROOT` env var or `configs/paths.yaml` candidates (current local mount: `G:\My Drive\FootVisionAI`).
 - Drive layout: `datasets/`, `notebooks/`, `checkpoints/`, `experiments/`, `reports/`, `exported_models/`.
-- Key artifacts: `exported_models/best.pt`, `reports/phase2_status.json`, `reports/phase2_evaluation.json`, `reports/phase2_metrics.json`, `reports/phase2_calibration.json`, `reports/phase2_calibrated_test.json` (fixed at val-selected 0.25; not retuned on test), `experiments/phase2_experiments.md`, `experiments/phase2_calibration/`.
+- Key artifacts: `exported_models/best.pt`, `reports/phase2_status.json`, `reports/phase2_evaluation.json`, `reports/phase2_metrics.json`, `reports/phase2_calibration.json`, `reports/phase2_calibrated_test.json` (fixed at val-selected 0.25; not retuned on test), `experiments/phase2_experiments.md`, `experiments/phase2_calibration/`; pending Phase 3: `reports/phase3_tracking_evaluation.json`, `reports/phase3_status.json`, `reports/phase3_calibration.json`, `experiments/phase3/`.
 - Shared path config: `configs/paths.yaml` + `src/paths.py`. Never hardcode machine-specific absolute paths in shared code.
 
 ## Workflow

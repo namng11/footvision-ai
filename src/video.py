@@ -44,12 +44,21 @@ class VideoReader:
             duration_seconds=duration,
         )
 
-    def frames(self, max_frames: Optional[int] = None) -> Iterator[tuple[int, float, "cv2.Mat"]]:
-        """Yield (frame_index, timestamp_seconds, frame_bgr)."""
-        frame_index = 0
+    def frames(
+        self, max_frames: Optional[int] = None, start_frame: int = 0
+    ) -> Iterator[tuple[int, float, "cv2.Mat"]]:
+        """Yield (zero_based_frame_index, timestamp_seconds, frame_bgr).
+
+        `start_frame` seeks once before iteration; `max_frames` counts yielded frames.
+        """
+        start_frame = max(0, int(start_frame))
+        if start_frame > 0:
+            self.cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
+        frame_index = start_frame
+        end_frame = None if max_frames is None else start_frame + int(max_frames)
         fps = float(self.cap.get(cv2.CAP_PROP_FPS) or 0.0)
         while True:
-            if max_frames is not None and frame_index >= max_frames:
+            if end_frame is not None and frame_index >= end_frame:
                 break
             ok, frame = self.cap.read()
             if not ok:

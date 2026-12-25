@@ -26,3 +26,15 @@
 | 2.6 Confidence calibration | Done (Colab) | `notebooks/phase2_calibrate_detector.ipynb` on val `118575` (100 frames), single `conf=0.05` cached pass, 7 thresholds. Notebook's initial rule (recall>=0.85) selected 0.25; **final decision overrides to `conf=0.50`** by highest validation F1 (0.804884). Original `reports/phase2_calibration.json` left untouched. NMS kept 0.45. |
 | 2.7 Local integration | Done | `models/best.pt` local copy (5.5 MB, `{0: 'player'}`), `configs/phase2.yaml` final `confidence: 0.50`, CPU smoke 3 frames (25.67 det/frame, min conf 0.515), 23/23 tests pass, `.gitignore` verified. |
 | 2.8 Docs & Phase 3 recommendations | Done | `AGENTS.md`, `docs/RESULTS.md`, `docs/EXPERIMENTS.md`, `docs/PROGRESS.md`; ByteTrack starting thresholds recorded as unvalidated recommendations. |
+
+## Phase 3 — Tracking, team classification & pitch mapping
+
+| Task | Status | Notes |
+| --- | --- | --- |
+| 3.1 ByteTrack integration | Done | `src/tracker.py` wraps Ultralytics `BYTETracker` (no custom tracking algorithm): one instance per video, one `update()` per frame incl. empty frames; detector floor 0.10, high 0.50, low 0.10, new 0.55, buffer 30. |
+| 3.2 Team classification | Done | `src/team_classifier.py`: grass-masked LAB torso crop, one KMeans(k=2) fit per video on reliable track prototypes, temporal voting, `unknown` abstention. |
+| 3.3 Pitch calibration check | Done (infeasible) | Drive has only `datasets/mot/*.txt` + `clips/*.mp4`; no `raw/` calibration or `gsr/`. `src/pitch_mapper.py` supports validated homography but defaults to `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`. |
+| 3.4 Pipeline, viz, CLI, CSV | Done | `src/tracking_pipeline.py`, `src/visualizer.py` (team colors, IDs, normalized minimap banner), `src/tracking_pipeline.export_tracking_csv`, `configs/phase3.yaml`, `main_phase3.py`. |
+| 3.5 MOT evaluation + tests | Done | `src/evaluate_tracking.py` via `motmetrics` (MOTA/MOTP/IDF1/IDSW/FP/FN), `tests/test_phase3.py`; **31 passed**. |
+| 3.6 CPU smoke | Done | 12 contiguous frames on `data/samples/match.mp4`, 301 track rows, 26 unique temporary IDs, continuity OK, 0.806 end-to-end FPS on CPU (not a MOT benchmark). |
+| 3.7 Colab notebook | Ready (awaiting run) | `notebooks/phase3_tracking_evaluation.ipynb` + shared modules + `phase3.yaml` synced to Drive; fixed contiguous clips, cached detections, 3-config val sweep, single fixed test eval, team/calibration/artifacts. **No MOT tracking metrics claimed yet.** |

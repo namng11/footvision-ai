@@ -1,0 +1,54 @@
+# Phase 3 tracking / team classification / pitch mapping config.
+# Phase 2 standalone detection config (confidence 0.50) is preserved in configs/phase2.yaml.
+model:
+  weights: models/best.pt
+  confidence: 0.10          # detector floor for ByteTrack (NOT standalone 0.50)
+  iou: 0.45                 # per-tile NMS
+  nms_iou: 0.45             # global NMS IoU after restoring full-frame coords
+  image_size: 640
+  device: auto
+  classes:
+    - player
+
+slicing:
+  enabled: true
+  tile_width: 1024
+  tile_height: 1080
+  horizontal_overlap: 0.20
+
+tracker:
+  track_high_thresh: 0.50
+  track_low_thresh: 0.10
+  new_track_thresh: 0.55
+  track_buffer: 30
+  match_thresh: 0.80
+  fuse_score: true
+  # Ultralytics BYTETracker uses a frame-based track_buffer and has no frame_rate
+  # parameter; actual video FPS is read from the video and recorded in reports.
+
+team:
+  enabled: true
+  min_reliable_tracks: 2
+  min_observations_per_track: 3
+  min_cluster_distance: 8.0
+  min_votes: 2
+  min_vote_fraction: 0.65
+  random_state: 42
+
+pitch:
+  # No matching raw/ calibration or GSR data on Drive for the 4-minute MOT clips.
+  # Metric mapping stays disabled until calibrated and validated on landmarks.
+  calibration_valid: false
+  coordinate_mode: image_space
+
+video:
+  input: data/samples/match.mp4
+  output: outputs/phase3_tracking.mp4
+  csv_output: outputs/phase3_tracking.csv
+
+runtime:
+  start_frame: 0
+  end_frame: 30            # smoke range; set null for full clip
+  save_video: true
+  save_csv: true
+  save_minimap: true
