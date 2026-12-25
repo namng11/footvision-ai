@@ -25,7 +25,8 @@ def draw_detections(
     frame_id: int | None = None,
 ) -> np.ndarray:
     out = frame.copy()
-    for det in detections:
+    det_list = list(detections)
+    for det in det_list:
         x1, y1, x2, y2 = map(int, [det.x1, det.y1, det.x2, det.y2])
         color = CLASS_COLORS.get(det.class_name, DEFAULT_COLOR)
         cv2.rectangle(out, (x1, y1), (x2, y2), color, 2)
@@ -45,11 +46,7 @@ def draw_detections(
         )
 
     if frame_id is not None:
-        hud = f"frame: {frame_id}  detections: {len(list(detections)) if not isinstance(detections, list) else len(detections)}"
-        # If detections was an iterator consumed above, recompute count safely by not relying on HUD count in that case.
-        # Caller passes a list in our pipeline.
-        if not isinstance(detections, list):
-            hud = f"frame: {frame_id}"
-        cv2.rectangle(out, (8, 8), (8 + 260, 34), (0, 0, 0), -1)
+        hud = f"frame: {frame_id}  detections: {len(det_list)}"
+        cv2.rectangle(out, (8, 8), (8 + 300, 34), (0, 0, 0), -1)
         cv2.putText(out, hud, (14, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
     return out
