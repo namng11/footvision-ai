@@ -33,6 +33,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--conf", type=float, default=None, help="Confidence threshold")
     parser.add_argument("--iou", type=float, default=None, help="IoU threshold")
     parser.add_argument("--max-frames", type=int, default=None, help="Limit frames for smoke test")
+    parser.add_argument("--sliced", action="store_true", help="Enable sliced inference with global NMS")
+    parser.add_argument("--tile-width", type=int, default=None, help="Tile width for sliced inference")
+    parser.add_argument("--tile-height", type=int, default=None, help="Tile height for sliced inference")
+    parser.add_argument("--horizontal-overlap", type=float, default=None, help="Horizontal tile overlap ratio")
     parser.add_argument("--no-video", action="store_true", help="Do not write annotated video")
     parser.add_argument("--no-csv", action="store_true", help="Do not write CSV")
     return parser.parse_args()
@@ -57,6 +61,15 @@ def main() -> int:
     max_frames = args.max_frames if args.max_frames is not None else runtime_cfg.get("max_frames")
     save_video = (not args.no_video) and bool(runtime_cfg.get("save_video", True))
     save_csv = (not args.no_csv) and bool(runtime_cfg.get("save_csv", True))
+    sliced_cfg = cfg.get("slicing", {})
+    sliced = args.sliced or bool(sliced_cfg.get("enabled", False))
+    tile_width = args.tile_width or int(sliced_cfg.get("tile_width", 1024))
+    tile_height = args.tile_height or int(sliced_cfg.get("tile_height", 1080))
+    horizontal_overlap = (
+        args.horizontal_overlap
+        if args.horizontal_overlap is not None
+        else float(sliced_cfg.get("horizontal_overlap", 0.20))
+    )
 
     output_video_path = Path(output_video)
     output_csv_path = Path(output_csv)
@@ -67,6 +80,10 @@ def main() -> int:
     print(f"[INFO] Weights: {weights}")
     print(f"[INFO] Device: {device} | imgsz={imgsz} conf={conf} iou={iou}")
     print(f"[INFO] Allowed classes: {allowed_classes}")
+    print(
+        f"[INFO] Sliced inference: {sliced} "
+        f"(tile={tile_width}x{tile_height}, overlap={horizontal_overlap})"
+    )
 
     detector = PlayerDetector(
         weights=weights,
@@ -75,6 +92,9 @@ def main() -> int:
         image_size=imgsz,
         device=device,
         allowed_classes=allowed_classes,
+        tile_width=tile_width,
+        tile_height=tile_height,
+        horizontal_overlap=horizontal_overlap,
     )
 
     rows: list[dict] = []
@@ -98,7 +118,9 @@ def main() -> int:
                     raise RuntimeError(f"Could not open video writer: {output_video_path}")
 
             for frame_id, timestamp, frame in reader.frames(max_frames=max_frames):
-                detections = detector.detect_frame(frame, frame_id=frame_id, timestamp=timestamp)
+                detections = detector.detect_frame(
+                    frame, frame_id=frame_id, timestamp=timestamp, sliced=sliced
+                )
                 processed += 1
                 total_detections += len(detections)
                 rows.extend(PlayerDetector.detections_to_rows(detections))

@@ -6,6 +6,8 @@ from typing import Any, Optional
 
 import numpy as np
 
+from src.tiling import Tile, generate_tiles, global_nms, restore_box_to_frame
+
 
 @dataclass
 class Detection:
@@ -21,7 +23,10 @@ class Detection:
 
 
 class PlayerDetector:
-    """YOLO detector wrapper. Designed so weights can be swapped in Phase 2."""
+    """YOLO detector wrapper supporting full-frame and sliced inference.
+
+    Weights can be swapped for custom best.pt without changing pipeline code.
+    """
 
     def __init__(
         self,
@@ -31,6 +36,10 @@ class PlayerDetector:
         image_size: int = 640,
         device: str = "auto",
         allowed_classes: Optional[list[str]] = None,
+        tile_width: int = 1024,
+        tile_height: int = 1080,
+        horizontal_overlap: float = 0.20,
+        nms_iou: Optional[float] = None,
     ):
         from ultralytics import YOLO
 
@@ -40,6 +49,10 @@ class PlayerDetector:
         self.image_size = image_size
         self.device = self._resolve_device(device)
         self.allowed_classes = set(allowed_classes) if allowed_classes else None
+        self.tile_width = tile_width
+        self.tile_height = tile_height
+        self.horizontal_overlap = horizontal_overlap
+        self.nms_iou = iou if nms_iou is None else nms_iou
         self.model = YOLO(weights)
         self.names = self._load_names(self.model)
 
@@ -63,23 +76,21 @@ class PlayerDetector:
             return {i: str(n) for i, n in enumerate(names)}
         return {}
 
-    def detect_frame(self, frame: np.ndarray, frame_id: int = 0, timestamp: float = 0.0) -> list[Detection]:
+    def _predict_image(self, image: np.ndarray) -> list[tuple[tuple[float, float, float, float], float, int, str]]:
         results = self.model.predict(
-            source=frame,
+            source=image,
             conf=self.confidence,
             iou=self.iou,
             imgsz=self.image_size,
             device=self.device,
             verbose=False,
         )
-        detections: list[Detection] = []
+        found = []
         if not results:
-            return detections
-        r = results[0]
-        boxes = getattr(r, "boxes", None)
+            return found
+        boxes = getattr(results[0], "boxes", None)
         if boxes is None or len(boxes) == 0:
-            return detections
-
+            return found
         xyxy = boxes.xyxy.cpu().numpy()
         confs = boxes.conf.cpu().numpy()
         clss = boxes.cls.cpu().numpy().astype(int)
@@ -87,20 +98,68 @@ class PlayerDetector:
             class_name = self.names.get(int(cls_id), str(int(cls_id)))
             if self.allowed_classes is not None and class_name not in self.allowed_classes:
                 continue
-            detections.append(
-                Detection(
-                    frame_id=frame_id,
-                    timestamp=float(timestamp),
-                    class_id=int(cls_id),
-                    class_name=class_name,
-                    confidence=float(conf),
-                    x1=float(x1),
-                    y1=float(y1),
-                    x2=float(x2),
-                    y2=float(y2),
-                )
+            found.append(((float(x1), float(y1), float(x2), float(y2)), float(conf), int(cls_id), class_name))
+        return found
+
+    @staticmethod
+    def _to_detections(
+        items: list[tuple[tuple[float, float, float, float], float, int, str]],
+        frame_id: int,
+        timestamp: float,
+    ) -> list[Detection]:
+        return [
+            Detection(
+                frame_id=frame_id,
+                timestamp=float(timestamp),
+                class_id=cls_id,
+                class_name=class_name,
+                confidence=conf,
+                x1=box[0],
+                y1=box[1],
+                x2=box[2],
+                y2=box[3],
             )
-        return detections
+            for box, conf, cls_id, class_name in items
+        ]
+
+    def detect_frame(
+        self,
+        frame: np.ndarray,
+        frame_id: int = 0,
+        timestamp: float = 0.0,
+        sliced: bool = False,
+    ) -> list[Detection]:
+        if not sliced:
+            return self._to_detections(self._predict_image(frame), frame_id, timestamp)
+        return self.detect_frame_sliced(frame, frame_id=frame_id, timestamp=timestamp)
+
+    def detect_frame_sliced(
+        self,
+        frame: np.ndarray,
+        frame_id: int = 0,
+        timestamp: float = 0.0,
+        tiles: Optional[list[Tile]] = None,
+    ) -> list[Detection]:
+        """Run inference on overlapping tiles, restore coordinates, apply global NMS."""
+        h, w = frame.shape[:2]
+        if tiles is None:
+            tiles = generate_tiles(
+                w, h, self.tile_width, self.tile_height, self.horizontal_overlap
+            )
+        raw: list[tuple[tuple[float, float, float, float], float, int, str]] = []
+        for tile in tiles:
+            crop = frame[tile.y1 : tile.y2, tile.x1 : tile.x2]
+            for (x1, y1, x2, y2), conf, cls_id, class_name in self._predict_image(crop):
+                gx1, gy1, gx2, gy2 = restore_box_to_frame((x1, y1, x2, y2), tile)
+                gx1, gy1 = max(0.0, gx1), max(0.0, gy1)
+                gx2, gy2 = min(float(w), gx2), min(float(h), gy2)
+                if gx2 - gx1 < 2.0 or gy2 - gy1 < 2.0:
+                    continue
+                raw.append(((gx1, gy1, gx2, gy2), conf, cls_id, class_name))
+        if not raw:
+            return []
+        kept = global_nms([r[0] for r in raw], [r[1] for r in raw], self.nms_iou)
+        return self._to_detections([raw[i] for i in kept], frame_id, timestamp)
 
     @staticmethod
     def detections_to_rows(detections: list[Detection]) -> list[dict[str, Any]]:
