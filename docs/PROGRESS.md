@@ -1,4 +1,4 @@
-# Progress Log — Phase 1
+# Progress Log
 
 | Task | Status | Notes |
 | --- | --- | --- |
@@ -12,3 +12,17 @@
 | 1.8 CLI pipeline | Done | `main.py` smoke-tested (10 frames) then full run (750 frames). |
 | 1.9 Baseline evaluation | Done (processing + qualitative) | `scripts/evaluate_detector.py` reports skipped GT metrics honestly (`outputs/evaluation_report.json`); processing metrics and error analysis in `docs/RESULTS.md`. |
 | 1.10 Testing & documentation | Done | 11 pytest tests passing; README, PLAN, PROGRESS, DATASET, RESULTS updated. |
+
+## Phase 2 — Sliced detection & calibration (Colab GPU)
+
+| Task | Status | Notes |
+| --- | --- | --- |
+| 2.0 Local–Colab workflow | Done | `configs/paths.yaml` + `src/paths.py`; Drive = artifact exchange; `AGENTS.md`. |
+| 2.1 Split by match (300/100/100) | Done | train `117093`, val `118575`, test `118578`; uniform temporal sampling; `experiments/phase2_split_plan.json`. |
+| 2.2 Sliced dataset + inference | Done | `src/tiling.py`, `src/detector.py`, `src/evaluate_sliced.py`; tiles `1024x1080`, overlap `20%`, global NMS `0.45`, class `player` only. |
+| 2.3 Smoke 1 epoch + full train | Done | Configured 20 epochs, **actual 6 epochs** (early stopping patience=5), best epoch 1, Tesla T4, ~225.7 s. Not 20 epochs trained. |
+| 2.4 E01–E04 benchmark | Done | 100 val + 100 test frames, full-frame GT after tile merge; E04 selected on val mAP50; `reports/phase2_evaluation.json`. |
+| 2.5 Evaluation audit | Done | One-to-one greedy matching, 101-point AP, IoU 0.50:0.05:0.95, zero-based frame alignment verified; **confidence-filtered AP at 0.25**; no GPU sync/warm-up in latency timing. Details in `docs/EXPERIMENTS.md`. |
+| 2.6 Confidence calibration notebook | Ready (awaiting Colab run) | `notebooks/phase2_calibrate_detector.ipynb` synced to Drive; 7 thresholds on val only, cached low-conf inference, PR/F1 curves, duplicate diagnostics, visual checks, optional single fixed-threshold test report. |
+| 2.7 Local integration | Done | `models/best.pt` copied from Drive (5.5 MB, `{0: 'player'}`), `configs/phase2.yaml`, CPU smoke (3 frames, 45 det/frame), 23/23 tests pass. |
+| 2.8 Docs | Done | `AGENTS.md`, `docs/RESULTS.md`, `docs/EXPERIMENTS.md`, `docs/PROGRESS.md`. |

@@ -1,0 +1,25 @@
+# Phase 2 fine-tuned detector config (local CPU smoke / inference).
+model:
+  weights: models/best.pt
+  confidence: 0.25
+  iou: 0.45
+  image_size: 640
+  device: auto
+  classes:
+    - player
+
+video:
+  input: data/samples/match.mp4
+  output: outputs/phase2_detection.mp4
+  csv_output: outputs/phase2_detections.csv
+
+slicing:
+  enabled: true
+  tile_width: 1024
+  tile_height: 1080
+  horizontal_overlap: 0.20
+
+runtime:
+  max_frames: null
+  save_video: true
+  save_csv: true
