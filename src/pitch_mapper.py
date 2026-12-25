@@ -3,7 +3,35 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
+import cv2
 import numpy as np
+
+
+@dataclass
+class PanoramaCandidate:
+    """Diagnostic only. SoccerTrack raw pitch origin is the far left corner."""
+
+    K: np.ndarray
+    D: np.ndarray
+    Knew: np.ndarray
+    pitch_to_rectified: np.ndarray
+
+    def rectify(self, pixels):
+        points = np.asarray(pixels, dtype=np.float64).reshape(-1, 1, 2)
+        return cv2.fisheye.undistortPoints(points, self.K, self.D, P=self.Knew)[:, 0]
+
+    def to_pitch(self, pixels):
+        rectified = self.rectify(pixels)
+        return cv2.perspectiveTransform(
+            rectified[:, None], np.linalg.inv(self.pitch_to_rectified)
+        )[:, 0]
+
+    def to_pixels(self, pitch):
+        points = np.asarray(pitch, dtype=np.float64).reshape(-1, 1, 2)
+        normalized = cv2.perspectiveTransform(
+            points, np.linalg.inv(self.Knew) @ self.pitch_to_rectified
+        )
+        return cv2.fisheye.distortPoints(normalized, self.K, self.D)[:, 0]
 
 
 @dataclass

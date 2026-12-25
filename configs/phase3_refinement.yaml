@@ -108,3 +108,10 @@ team:
 pitch:
   calibration_valid: false
   coordinate_mode: image_space
+  reason: official_mapping_failed_independent_landmarks
+runtime:
+  start_frame: 1500
+  end_frame: 1750
+video:
+  output: outputs/phase3_refinement.mp4
+  csv_output: outputs/phase3_refinement.csv

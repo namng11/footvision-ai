@@ -138,15 +138,15 @@ NMS IoU stays `0.45`: duplicate diagnostics at 0.25 showed 14.52% global-NMS sup
 
 `reports/phase2_calibrated_test.json` records a single fixed-threshold (`0.25`, the notebook's val-selected threshold) test evaluation; no threshold or NMS tuning was performed on test, and it is not used to select the final `0.50` standalone threshold. E01–E04 benchmark files are unchanged.
 
-### Phase 3 (local implementation; Colab evaluation pending) ByteTrack starting recommendations
+### Phase 3 (original protocol) ByteTrack starting recommendations
 
-Detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`. These are starting points only, **not evaluated with tracking metrics**; standalone `0.50` must not be used as the detector confidence floor for ByteTrack (tracker needs low-confidence detections for association).
+Detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`. These settings were selected on validation; standalone `0.50` must not be used as the detector confidence floor for ByteTrack (tracker needs low-confidence detections for association).
 
 ---
 
 ## Phase 3 — Tracking / Team / Pitch Mapping (local implementation only)
 
-**No MOT tracking metrics are claimed yet.** `notebooks/phase3_tracking_evaluation.ipynb` must run on Colab GPU to produce measured IDF1/MOTA/MOTP/IDSW results in `reports/phase3_tracking_evaluation.json`.
+Measured results follow the original local smoke test below.
 
 ### Architecture
 `video frame → sliced E04 detection (conf=0.10, tile 1024x1080, overlap 0.20, imgsz=640) → restore full-frame coords → global NMS IoU=0.45 → one ByteTrack update per frame (single instance per video) → team classification → pitch mapping → CSV + annotated demo`.
@@ -184,8 +184,30 @@ From `experiments/phase3/demo/test_tracking.csv` (6968 rows, 77 temporary track 
 - Track fragmentation is reflected by 77 predicted IDs over 22 GT IDs and 55 ID switches on the test clip.
 - **Visual confirmation not possible in this environment** (no image input); the static-track findings are quantitative from the exported CSV/video metadata only, and no cause beyond "stationary detection not moving like a player" is asserted.
 
-## Phase 3.1 — Post-benchmark refinement (ready for Colab)
+## Phase 3.1 — Post-benchmark refinement (completed with image-space fallback)
 
-`configs/phase3_refinement.yaml` isolates Pitch ROI Filtering (post-NMS, pre-ByteTrack) with detector weights, conf floor 0.10, global NMS 0.45 and ByteTrack A_recommended unchanged. `src/pitch_roi.py` uses a configurable multi-point polygon, bottom-center foot point, `cv2.pointPolygonTest` signed distance with `tolerance_px`, and exports an ROI preview for visual verification. R1 uses the 34 vertices from `configs/roi_118575.yaml` at frame 1500 with a 12 px tolerance, restricted to 118575.mp4 at 4096x1080. R0 uses the unfiltered cache. No polygon or tolerance is derived from GT boxes/IDs or test metrics. **No R0/R1 GPU ablation metrics exist yet**; `notebooks/phase3_refinement.ipynb` will produce `reports/phase3_refinement.json` without overwriting Phase 3 artifacts.
+`configs/phase3_refinement.yaml` isolates Pitch ROI Filtering (post-NMS, pre-ByteTrack) with detector weights, conf floor 0.10, global NMS 0.45 and ByteTrack A_recommended unchanged. `src/pitch_roi.py` uses a configurable multi-point polygon, bottom-center foot point, `cv2.pointPolygonTest` signed distance with `tolerance_px`, and exports an ROI preview for visual verification. R1 uses the 34 vertices from `configs/roi_118575.yaml` at frame 1500 with a 12 px tolerance, restricted to 118575.mp4 at 4096x1080. R0 uses the unfiltered cache. No polygon or tolerance is derived from GT boxes/IDs or test metrics.
 
-**Official calibration investigation:** SoccerTrack v2 README and official `SoccerTrack-v2` repo confirm per-match `raw/<match>/` calibration (65 hand-annotated pitch keypoints, fisheye intrinsics K/D/Knew, homography, `mapx/mapy`) and `gsr/` metric pitch coordinates (105 m x 68 m, centre origin, `x` right / `y` near touchline, 25 fps). Files on Hugging Face are gated (401 without `HF_TOKEN`); none are on Drive. MOT clip-to-full-match window is undocumented (`datasets/mot/README.md`) and clips are 4096x1080 with unverified panorama alignment, so official calibration cannot be applied without verifying clip geometry and independent check-point residuals. `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`; Phase 4 metric analytics remain deferred.
+`reports/phase3_refinement.json` agrees with `experiments/phase3_refinement/roi_ablation.csv`. Post-benchmark validation only: 118575 [1500,1750), 250 frames, 5500 GT boxes. No new test evaluation or claim of test improvement.
+
+| Run | IDF1 | MOTA | MOTP ↓ | FP | FN | IDSW | IDs | Precision | Recall | FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| R0 | 0.725933 | 0.675273 | 0.246725 | 536 | 1221 | 29 | 39 | 0.88868 | 0.778 | 7.368 |
+| R1 | 0.743669 | 0.720000 | 0.246725 | 290 | 1221 | 29 | 38 | 0.93653 | 0.778 | 7.239 |
+
+R1 removed 6629/17067 post-NMS detections (38.84%) before tracking. FP fell 246 (45.90%); IDF1 gained 1.77 and MOTA 4.47 percentage points. Retain the optional ROI for this camera. Identity switches persisted. Original Phase 3 reports remain unchanged.
+
+### Metric verification: rejected for 118575
+
+Manual readings on raw frame 1500 at four penalty arc/area intersections absent from the 65 supplied correspondences. Errors are Euclidean, measured in opposite directions.
+
+| Landmark | Observed pixel | Forward error (px) | Inverse error (m) |
+|---|---|---:|---:|
+| Left far | 1166,272 | 12.5166 | 3.9124 |
+| Left near | 979,345 | 12.9199 | 2.5181 |
+| Right far | 2898,252 | 3.8363 | 0.9003 |
+| Right near | 3094,322 | 11.6638 | 1.1609 |
+
+Mean 2.1229 m, maximum 3.9124 m exceeds the existing 2 m maximum criterion. Even the best integer perturbation within ±3 px per axis for left far gives 2.8191 m. This sensitivity check does not establish survey accuracy. The 65 calibration references alone give median/max errors of 7.6445/27.8066 px and 1.7726/10.9385 m; they are not independent.
+
+416/4569 candidate foot projections fall outside the pitch. This diagnostic includes boundary tolerance and potential detection errors; it cannot establish calibration quality alone. All 4569 original CSV rows retain `calibration_valid=false`, `coordinate_mode=image_space`, blank `pitch_x/y`. No metric approval for 118578. Phase 4 options pending approval: image-space heatmaps, trajectories, track duration and relative movement only. No metres travelled or km/h.

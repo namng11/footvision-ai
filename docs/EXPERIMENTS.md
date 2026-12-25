@@ -76,12 +76,12 @@ Visual checks: 6 validation frames saved at `experiments/phase2_calibration/visu
 - `configs/phase2.yaml` final standalone config: `models/best.pt`, `classes: [player]`, `slicing.enabled: true`, `1024x1080`/0.20 overlap, `imgsz: 640`, `iou: 0.45`, **`confidence: 0.50`**; default `configs/settings.yaml` (Phase 1) preserved.
 - CPU smoke 3 frames with final config: 77 `player` detections (25.67/frame), conf min 0.515 / mean 0.761, 2.50 FPS on CPU; no training on CPU.
 - `pytest tests/ -q`: 23 passed, 0 failed. E01–E04 benchmark files untouched.
-- **Phase 3 starting recommendations (implemented locally; unvalidated until Colab run):** ByteTrack detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`; evaluate with tracking metrics before adoption. Do not use standalone `0.50` as the tracker's detector floor.
+- **Phase 3 starting recommendations (subsequently selected on validation):** ByteTrack detector confidence floor `0.10`, `track_high_thresh=0.50`, `track_low_thresh=0.10`, `new_track_thresh=0.55`; evaluate with tracking metrics before adoption. Do not use standalone `0.50` as the tracker's detector floor.
 - Scope remains offline batch processing; no real-time requirement, no multi-camera. Results are limited to one training / one validation / one test match and should not be generalized without broader data.
 
 ---
 
-## 6. Phase 3 evaluation protocol (`notebooks/phase3_tracking_evaluation.ipynb`, awaiting Colab run)
+## 6. Phase 3 evaluation protocol (`notebooks/phase3_tracking_evaluation.ipynb`)
 
 ### Fixed contiguous clips (declared before any run)
 | Split | Match | Frame range (zero-based, `[start, end)`) | Duration @25 fps |
@@ -111,7 +111,7 @@ Detection runs **once per clip** at `conf=0.10` with sliced tiles `1024x1080` / 
 - Team labels from grass-masked LAB torso features + single KMeans(k=2) fit on reliable tracks + temporal voting; `unknown` allowed. MOT txt has 22 player IDs only, no team labels → **qualitative evaluation / annotated demo examples only, no team accuracy claimed**.
 
 ### Local verification (before Colab)
-`pytest tests/ -q` → **31 passed** (contract, empty frames, reset, torso crop bounds, team voting/unknown, pitch validation, CSV schema, MOT alignment). CPU smoke on 12 frames of `data/samples/match.mp4`: 301 track rows, 26 unique temporary IDs, continuity OK, 0.806 end-to-end FPS. No MOT tracking metrics claimed until the Colab notebook runs.
+`pytest tests/ -q` → **31 passed** (contract, empty frames, reset, torso crop bounds, team voting/unknown, pitch validation, CSV schema, MOT alignment). CPU smoke on 12 frames of `data/samples/match.mp4`: 301 track rows, 26 unique temporary IDs, continuity OK, 0.806 end-to-end FPS.
 
 ---
 
@@ -132,7 +132,15 @@ Manual multi-point polygon annotation of the **visible pitch boundary** on repre
 ### Calibration investigation findings (official sources)
 - Hugging Face `atomscott/soccertrack-v2` card (`raw/` = 65 hand-annotated pitch keypoints per match, distortion maps, camera intrinsics; `gsr/` = frame-level metric pitch coordinates, jersey numbers, persistent IDs, roles, team sides; 20 panoramic half-match videos; 25 fps; 105 m x 68 m centre-origin pitch).
 - Official `AtomScott/SoccerTrack-v2` repo: `docs/calibration.md`, `docs/ground_truth_creation.md`, `docs/format-gsr.md`, `src/calibration/generate_calibration_mappings.py` → `cv2.fisheye.calibrate` on 65 `(x_m, y_m) -> (u, v)` keypoints, `cv2.fisheye.undistortPoints` + `estimateNewCameraMatrixForUndistortRectify` + `initUndistortRectifyMap` (`mapx/mapy`), homography for pitch-plane projection. HF API file listing for `raw/118575` confirms `<match>_keypoints.json` (3.6 KB), `<match>_camera_intrinsics.npz` (2 KB), `<match>_homography.npy` (200 B), `<match>_mapx.npy` (17.7 MB), `<match>_mapy.npy` (8.8 MB).
-- **Blockers:** files are gated (401 without `HF_TOKEN`); none exist on Drive; `datasets/mot/README.md` says the 10-minute/4-minute clip window within the full match is undocumented, and MOT clips are 4096x1080 with unverified panorama alignment → crop/scale relationship and clip-to-half frame offset are unverified. Manual landmark calibration / piecewise mapping cannot be validated without verified landmark imagery and independent check points. Therefore `calibration_valid=false`, `coordinate_mode=image_space`, `pitch_x/y=null`. Cell 6 of the notebook accepts `HF_TOKEN` from Colab Secrets and downloads only the small calibration files for verification; no tokens in source/logs.
 
-### Local verification (Phase 3.1)
-`pytest tests/ -q` → **37 passed** (adds `tests/test_pitch_roi.py`: concave polygon inside/outside, bottom-center foot, boundary tolerance, disabled behavior, empty detections, ROI cache → tracker continuity, calibration validity). CPU smoke (8 contiguous frames of `data/samples/match.mp4`, synthetic footprint only): R0 744 detections / 197 rows; R1 165 removed / 172 rows; both `frame_continuity_ok=true`. The supplied 34 vertices and 12 px tolerance are frozen for validation match 118575. Processing FPS includes cached ROI filtering time for R1. GPU ablation pending.
+### Phase 3.1 final verification
+
+Use `python main_phase3.py --config configs/phase3_refinement.yaml --video <path-to-118575.mp4>` for the optional validation ROI. The default Phase 3 config remains unfiltered. The CLI skips the scoped polygon for other filenames and rejects mismatched dimensions. Validation R1 reduced FP by 45.90% with unchanged recall; see RESULTS for the full paired comparison.
+
+`python -m tools.verify_calibration` reads existing Drive files and validation CSV on CPU. Outputs in `experiments/phase3_refinement/geometry/`: `verification.json`, `landmarks_118575.png`, `top_down_118575.png`. Green references, red projections and cyan independent checks are diagnostic only. No fit, inference or test tuning.
+
+1. `raw/<match>/<match>_keypoints.json`: 65 entries mapping string `(x,y)` in metres to distorted `[u,v]` pixels. Reference extent 105 × 68 m, origin far left, +x right, +y near. Subtract (52.5,34) for the [release card](https://huggingface.co/datasets/atomscott/soccertrack-v2) centre convention. The older [GSR spec](https://github.com/AtomScott/SoccerTrack-v2/blob/main/docs/format-gsr.md) differs on y and warns about unreliable size declarations. No GSR frame matching here.
+2. Both NPZs have K, D, Knew, rvecs, tvecs and rms, no image size. Object arrays are unnecessary and pickle loading stays off. For 118575/118578, K focal pairs are (1627.58,80777.97)/(1606.03,2137.20), D first two (-0.06417,0.02268)/(-0.06547,0.02653), remaining two zero. Fit RMS 10.04/9.73 px. Following [generation code](https://github.com/AtomScott/SoccerTrack-v2/blob/main/src/calibration/generate_calibration_mappings.py), identity rectification and balance=1 reproduce Knew exactly at 4096×1080 for both. At 4096×1504 max absolute differences are 209.26/107.15. Frame overlay supports native pixels, scale 1, offset (0,0); no 212 px shift. This does not reconstruct the full video editing history.
+3. [Half trimming](https://github.com/AtomScott/SoccerTrack-v2/blob/main/src/video_utils/trim_video_into_halves.py) treats padding as milliseconds (8436000/12002000 and 1901000/5516000). MOT-to-half offset remains unknown. Six 64×64 patches from frame 1500 matched within 1 px in ±16 px searches at frames 1562, 1625, 1687 and 1749. Sampled stability supports a static spatial check without time alignment. GSR joins would require synchronization.
+4. [Calibration](https://github.com/AtomScott/SoccerTrack-v2/blob/main/docs/calibration.md), [H estimation](https://github.com/AtomScott/SoccerTrack-v2/blob/main/scripts/calibration/calculate_homography.py) and [projection](https://github.com/AtomScott/SoccerTrack-v2/blob/main/src/coordinate_conversion/convert_pitch_plane_to_image_plane.py): H maps corner-origin pitch metres to rectified pixels. Forward: H, inverse Knew, fisheye distortion using K,D. Inverse: `fisheye.undistortPoints(K,D,P=Knew)` then inverse H. `PanoramaCandidate` is isolated from production mapping.
+5. Four checks read independently after fixing the transform, assuming standard [IFAB Law 1](https://www.theifab.com/laws/latest/the-field-of-play/) markings: x=16.5 or 88.5, y=34 ± sqrt(9.15² − 5.5²). These are manual estimates, not survey measurements. `PitchMapper.from_homography` tested rectified checks only. Left-side errors exceed 2 m. No correction fitted to checks; retain image-space fallback.

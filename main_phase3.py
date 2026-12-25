@@ -6,6 +6,7 @@ from pathlib import Path
 from main import load_config
 from src.detector import PlayerDetector
 from src.pitch_mapper import PitchMapper
+from src.pitch_roi import PitchROI
 from src.team_classifier import TeamClassifier
 from src.tracker import ByteTrackWrapper
 from src.tracking_pipeline import (
@@ -71,7 +72,11 @@ def main() -> int:
         match_thresh=float(t_cfg.get("match_thresh", 0.80)),
         fuse_score=bool(t_cfg.get("fuse_score", True)),
     )
-    cache = detect_and_cache(detector, video_path, start_frame=start_frame, end_frame=end_frame)
+    roi = PitchROI.from_config(cfg.get("roi"))
+    if roi.enabled and roi.video and Path(video_path).name != roi.video:
+        print(f"Skipping ROI restricted to {roi.video}")
+        roi = PitchROI.disabled()
+    cache = detect_and_cache(detector, video_path, start_frame=start_frame, end_frame=end_frame, roi=roi)
     tracker.frame_rate = cache.meta.fps
     team_clf = None if args.no_team or not team_cfg.get("enabled", True) else TeamClassifier(
         min_reliable_tracks=int(team_cfg.get("min_reliable_tracks", 2)),
