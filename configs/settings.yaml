@@ -1,0 +1,19 @@
+model:
+  weights: yolo11n.pt
+  confidence: 0.25
+  iou: 0.45
+  image_size: 640
+  device: auto
+  classes:
+    - person
+    - sports ball
+
+video:
+  input: data/samples/match.mp4
+  output: outputs/baseline_detection.mp4
+  csv_output: outputs/baseline_detections.csv
+
+runtime:
+  max_frames: null
+  save_video: true
+  save_csv: true

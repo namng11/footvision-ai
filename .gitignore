@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Data / media
+data/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.jpg
+*.jpeg
+*.png
+
+# Models / weights / training artifacts
+models/
+*.pt
+*.onnx
+*.engine
+runs/
+wandb/
+
+# Outputs / temp
+outputs/
+*.log
+*.tmp
+.pytest_cache/
+
+# Secrets / env
+.env
+.env.*
+*.key
+*.pem
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Keep these tracked explicitly when needed
+!docs/*.md
+!configs/*.yaml
+!notebooks/.gitkeep
