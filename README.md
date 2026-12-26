@@ -2,6 +2,8 @@
 
 Offline computer vision for panoramic football video: small-player detection, multi-object tracking, team colour clustering and an image-space analytics dashboard. Built as an AI Engineer portfolio project, with every reported metric measured on [SoccerTrack v2](https://huggingface.co/datasets/atomscott/soccertrack-v2) data.
 
+**License:** source code and the included fine-tuned `models/best.pt` are released under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). See [attribution and third-party notices](THIRD_PARTY_NOTICES.md).
+
 ## Problem
 
 At 4096 × 1080, resizing a full panorama to a 640-pixel YOLO input shrinks distant players to a few pixels. FootVision evaluates overlapping sliced inference and fine-tuning, connects detections through ByteTrack, filters camera-specific clutter with a manual pitch polygon and lets users inspect temporary identities and observation gaps in Streamlit.
@@ -120,12 +122,12 @@ python -m pip install -r requirements.txt
 python -m pytest tests -q
 ```
 
-Open `http://127.0.0.1:8501`. A fresh clone contains no dataset, model weights, videos or precomputed demo artifacts; the dashboard shows evaluation data and guides you to supply inputs for movement views.
+Open `http://127.0.0.1:8501`. A fresh clone includes the fine-tuned `models/best.pt` weights and aggregate evaluation results, but no dataset, videos or precomputed demo artifacts; the dashboard shows evaluation data and guides you to supply inputs for movement views.
 
 ## Dataset and model setup
 
 1. **Dataset (authorized use):** request access to [SoccerTrack v2](https://huggingface.co/datasets/atomscott/soccertrack-v2) and download the MOT subset needed for your experiments. Place selected clips and labels in `datasets/mot/` (or in your private FootVisionAI Drive root and set `FOOTVISION_DRIVE_ROOT`). Never commit dataset files.
-2. **Model weights:** obtain or train a trusted single-class `player` checkpoint and place it at `models/best.pt`. The repository does not redistribute weights. `notebooks/phase2_finetune_yolo11n.ipynb` documents Colab fine-tuning; `notebooks/phase6_detection_cache.ipynb` documents fixed-cache generation.
+2. **Model weights:** the repository includes the verified fine-tuned E04 single-class `player` checkpoint at `models/best.pt` (SHA-256 `e20e364ed24e4d744a282c5c373884aa2630ed84bd5131c47eb3e82ffa6653a1`) under AGPL-3.0. You may replace it with another compatible trusted checkpoint. `notebooks/phase2_finetune_yolo11n.ipynb` documents Colab fine-tuning; `notebooks/phase6_detection_cache.ipynb` documents fixed-cache generation.
 3. **Run tracking on your own clip** (default Phase 3 config has no ROI):
 
 ```bash
@@ -137,7 +139,7 @@ python -m streamlit run app.py
 4. **Optional validation ROI:** `python main_phase3.py --config configs/phase3_refinement.yaml --video <path-to-118575.mp4>`. The ROI only applies to that clip and resolution.
 5. **Opt-in optimized tracker:** `configs/phase6_optimized.yaml` is provided for reproducible replay and future evaluation; it is not wired into the default dashboard or demo.
 
-All dataset, weights, caches, outputs, CSVs and media are ignored by Git. See [`.gitignore`](.gitignore) and the [release checklist](docs/RELEASE.md).
+Dataset files, derived caches, outputs, CSVs, videos, images and extra checkpoints are ignored by Git. Only source, configuration, documentation, aggregate benchmark results and the fine-tuned `models/best.pt` are tracked. See [`.gitignore`](.gitignore) and the [release checklist](docs/RELEASE.md).
 
 ## Known limitations
 
@@ -157,8 +159,9 @@ All dataset, weights, caches, outputs, CSVs and media are ignored by Git. See [`
 
 ## Repository, attribution and license
 
-`app.py` dashboard · `main*.py` CLI entrypoints · `src/` reusable pipeline · `configs/` settings and aggregate benchmarks · `notebooks/` Colab experiments · `tools/` local utilities · `tests/` regression tests · `docs/` [portfolio](docs/PORTFOLIO.md), [results](docs/RESULTS.md), [experiments](docs/EXPERIMENTS.md) and [release checklist](docs/RELEASE.md).
+`app.py` dashboard · `main*.py` CLI entrypoints · `src/` reusable pipeline · `configs/` settings and aggregate benchmarks · `notebooks/` Colab experiments · `tools/` local utilities · `tests/` regression tests · `docs/` [portfolio](docs/PORTFOLIO.md), [results](docs/RESULTS.md), [experiments](docs/EXPERIMENTS.md) and [release checklist](docs/RELEASE.md) · [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-- **Dataset:** Scott et al., *SoccerTrack v2* ([arXiv:2508.01802](https://arxiv.org/abs/2508.01802)), dataset CC BY 4.0 via gated Hugging Face access; toolkit code MIT. Experiments use MOT boxes/clips with slicing, ROI filtering and derived tracking outputs. Attribution and change descriptions are preserved; dataset media and derived overlays are not redistributed here.
-- **Model/dependency:** [Ultralytics YOLO11](https://www.ultralytics.com/license) is AGPL-3.0 or requires a commercial license; trained Ultralytics models fall under the same terms. Other dependencies retain their respective licenses (see [release checklist](docs/RELEASE.md)).
-- **Project license:** no repository license has been selected. The repository is intended to remain private until the owner confirms a license and third-party terms. Do not redistribute weights or dataset-derived media from this project without clearance.
+- **Project license:** Copyright (C) 2026 FootVision AI contributors. Source code and the fine-tuned model checkpoint `models/best.pt` are licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). The complete corresponding source for this public repository is available at `https://github.com/namng11/footvision-ai`. If you modify and make this software available over a network, AGPL-3.0 section 13 requires offering users the corresponding source of your modified version.
+- **Ultralytics YOLO11:** this project uses [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) (package `ultralytics==8.4.255`), licensed under [AGPL-3.0](https://www.ultralytics.com/legal/agpl-3-0-software-license). Per [Ultralytics licensing](https://www.ultralytics.com/license) and [AGPL guidance](https://docs.ultralytics.com/help/contributing/#open-sourcing-your-yolo-project-under-agpl-30), trained/fine-tuned YOLO models fall under AGPL-3.0 and compliance includes publicly releasing the complete corresponding source, including fine-tuned model weights where applicable. Our fine-tuned `models/best.pt` is therefore included under AGPL-3.0. Ultralytics offers a commercial Enterprise License for closed-source or non-AGPL use.
+- **Dataset:** Scott et al., *SoccerTrack v2* ([arXiv:2508.01802](https://arxiv.org/abs/2508.01802)), dataset licensed **CC BY 4.0** via gated Hugging Face access; upstream toolkit code is MIT. The fine-tuned weights were trained on the SoccerTrack v2 MOT subset (matches 117093/118575/118578) with slicing, conversion to a single `player` class and fine-tuning from Ultralytics YOLO11n; attribution and change descriptions are preserved here. Dataset videos, annotations, derived CSVs and rendered media are not redistributed because of size, gated access and third-party media considerations; request access from the official source.
+- **Other dependencies:** PyTorch, torchvision, OpenCV, NumPy, pandas, scikit-learn, Matplotlib, Streamlit, motmetrics, TrackEval, lap, PyYAML and pytest retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/RELEASE.md](docs/RELEASE.md) for the reviewed inventory.
