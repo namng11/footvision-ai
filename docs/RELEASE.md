@@ -18,6 +18,12 @@
 
 - [ ] Confirm repository license, contributor ownership, model terms, attribution, media rights and any required third-party notices. Keep private assets out unless cleared.
 - [ ] Inspect Git author metadata, older workstation paths, the manual ROI, links and notebook metadata. Historical paths remain in earlier commits. No history rewrite performed.
-- [ ] Recheck `git status --short`, `git ls-files`, `git diff --check` and run a dedicated secret scanner on the final history. Rotate any confirmed exposed credentials before remediation.
-- [ ] Run `python -m pytest tests -q` and the README setup on the target machine. Verify that an artifact-free checkout shows setup guidance and evaluation. Check the exact files proposed for distribution.
+- [x] Recheck `git status --short`, `git ls-files`, `git diff --check` and run a dedicated secret scanner on the final history. Gitleaks 8.30.1 scanned Git history and found no leaks; later release commits are rechecked before push. No credentials found to rotate.
+- [x] Run `python -m pytest tests -q` and the README setup on the target machine. Verify that an artifact-free checkout shows setup guidance and evaluation. Check the exact files proposed for distribution.
 - [ ] Confirm visibility, repository description and CV claims. Authorize GitHub creation, push and any later tag separately. No automatic publishing.
+
+## Release V1 status
+
+- Repository `https://github.com/namng11/footvision-ai` was created **Private** by the owner. Push to the private repository was authorized; no public visibility change, tag or release was made.
+- Source, configuration and aggregate results only are tracked. `.env*`, Streamlit secrets, datasets, calibration files, videos, images, CSVs, models, caches, experiments, reports and notebook outputs are absent from the tracked tree. Git history contains only text/config/notebook files with zero saved notebook outputs.
+- Remaining public-release blockers: no project license selected; Ultralytics YOLO code and trained models are AGPL-3.0 or commercial; dataset-derived media/weights are excluded. Keep the repository private until the owner confirms licensing and third-party notices.
