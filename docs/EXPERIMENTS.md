@@ -175,3 +175,20 @@ Run `python -m tools.long_tracking` from the project root with full requirements
 - Zero-based [1500,4500), 25 FPS. Keep every GT row, including misses. The dataset's four trailing -1 values are placeholders. Use the original motmetrics accumulator, IoU ≥ 0.50 and carry-over matching. Count MATCH and SWITCH once each; exclude auxiliary TRANSFER, ASCEND and MIGRATE events. Check both sides of one-to-one assignment. MOTP is mean 1 − IoU. ID metrics use global trajectory assignment. TrackEval receives the full ungated IoU matrices, separate dense GT/prediction indices and no distractor filtering. HOTA, DetA and AssA average 19 thresholds from 0.05 to 0.95.
 - `players.csv` includes all unmatched run lengths in frames, including leading/trailing misses. `tracks.csv` measures coverage over each inclusive predicted span. `events.csv` uses absolute frames; time bins start at playback zero. Five-second windows advance one second and are indexed by their last included second. No GT matches feed back into predictions.
 - Treat 118575 as development and 118578 as previously inspected. Freeze all settings before a new independent evaluation. Verify official split membership, GT availability and permissions for a candidate such as 132877 before use.
+
+## 11. Phase 6.2 — Fixed-cache replay
+
+See [tracking optimization](TRACKING_OPTIMIZATION.md). From the repository root, with the private Drive mounted and the Phase 6.1 outputs available:
+
+```bash
+python -m tools.optimize_tracking verify
+python -m tools.detection_attribution
+python -m tools.optimize_tracking single --workers 4
+python -m tools.optimize_tracking combined --workers 4
+python -m tools.optimize_tracking midpoint --workers 2
+python -m tools.tracking_report
+```
+
+Use an empty `outputs/phase6/optimization/` for fresh runs. Individual completed trials are reused by name. `verify` checks the video, model, manifest and chunks and requires exact A replay. Each experiment starts a new tracker and advances it over all frames once. Only evaluation resets at 750-frame boundaries. Tracker runtime sums local CPU wrapper update wall times (including input/output adaptation) and excludes loading, CSV generation, evaluation and rendering. Worker contention varies; these are approximate times. A short ID has fewer than 25 observations within the evaluated interval. A persistent false ID is never matched within that interval and has at least 25 observations.
+
+`python -m tools.compare_tracking NAME [SECOND_NAME]` renders cropped, labeled comparisons beside A. Use `python -m tools.tracking_report --publish NAME` after review to write private Drive reports. This command only writes inside `FootVisionAI/reports/phase6_tracking_optimization.json` and `FootVisionAI/experiments/phase6/optimization/`. No public upload.

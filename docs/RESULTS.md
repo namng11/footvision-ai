@@ -263,3 +263,7 @@ This is a qualitative demonstration of fragmentation and image-space movement. N
 | Mean within-span coverage | 94.88% | 99.99% |
 
 MOT fragmentations count interruptions between GT matches. The earlier 145 fragmented predicted IDs count tracks with multiple observation runs. [Error analysis and recommendations](TRACKING_ERROR_ANALYSIS.md).
+
+## Phase 6.2 — Cache replay on development match 118575
+
+The selected M90+N60 trial improved IDF1 .3593 → .4178, HOTA .3592 → .3948 and AssA .2217 → .2528. ID switches fell 373 → 290, MOT fragmentations 998 → 976, FP 8,639 → 4,084 and FN rose 10,125 → 10,240. Recall declined by 0.17 percentage points. IDF1 and HOTA improved in all four 30-second evaluations, with uneven changes in association and fragmentation. [All comparisons and selection rationale](TRACKING_OPTIMIZATION.md).

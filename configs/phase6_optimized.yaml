@@ -1,0 +1,56 @@
+# Opt-in M90+N60 development candidate. No change to the existing dashboard.
+model:
+  weights: models/best.pt
+  confidence: 0.10
+  iou: 0.45
+  nms_iou: 0.45
+  image_size: 640
+  device: auto
+  classes: [player]
+slicing:
+  enabled: true
+  tile_width: 1024
+  tile_height: 1080
+  horizontal_overlap: 0.20
+roi:
+  enabled: true
+  name: 118575_pitch
+  video: 118575.mp4
+  frame_size: [4096, 1080]
+  tolerance_px: 12.0
+  source_frame: 1500
+  source_note: manual annotation from visible pitch boundary (configs/roi_118575.yaml, 34 vertices)
+  polygon: [
+    [112,588], [324,512], [496,444], [740,348], [964,272], [1096,228],
+    [1144,208], [1408,180], [1596,164], [1768,152], [1920,152], [2060,148],
+    [2248,152], [2448,156], [2596,160], [2732,168], [2844,180], [2892,184],
+    [3016,220], [3144,260], [3324,316], [3464,368], [3648,436], [3940,548],
+    [3748,576], [3340,624], [2832,684], [2260,712], [1788,720], [1332,708],
+    [892,676], [416,636], [144,604], [100,604]]
+tracker:
+  track_high_thresh: 0.50
+  track_low_thresh: 0.10
+  new_track_thresh: 0.60
+  track_buffer: 30
+  match_thresh: 0.90
+  fuse_score: true
+team:
+  enabled: true
+  min_reliable_tracks: 2
+  min_observations_per_track: 3
+  min_cluster_distance: 8.0
+  min_votes: 2
+  min_vote_fraction: 0.65
+  random_state: 42
+pitch:
+  calibration_valid: false
+  coordinate_mode: image_space
+  reason: official_mapping_failed_independent_landmarks
+runtime:
+  start_frame: 1500
+  end_frame: 4500
+  save_video: false
+video:
+  input: datasets/mot/clips/118575.mp4
+  output: outputs/phase6/candidate.mp4
+  csv_output: outputs/phase6/candidate.csv

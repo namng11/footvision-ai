@@ -70,3 +70,7 @@ The completed Colab run produced a 120-second validation clip and matching analy
 ## Phase 6.1 — Long tracking diagnosis
 
 Reused the 120-second CSV and evaluated all 66,000 development annotations. B0 IDF1 0.3593, O1 oracle-input IDF1 0.9347. Saved the private report and both sets of per-player tables, event logs and plots to Drive. Prepared the cache notebook without running inference. No tracker optimization or new test match evaluation. See [analysis](TRACKING_ERROR_ANALYSIS.md).
+
+## Phase 6.2 — Completed development replays
+
+Verified the Colab detection cache and exact A replay. Evaluated 30 configurations over 120 seconds and four 30-second windows each. Reviewed three short failure clips. Selected opt-in M90+N60; original demo, dashboard and benchmarks are unchanged. [Analysis and limitations](TRACKING_OPTIMIZATION.md). Await approval before Phase 6.3.
