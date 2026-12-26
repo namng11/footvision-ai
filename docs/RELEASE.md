@@ -24,6 +24,6 @@
 
 ## Release V1 status
 
-- Repository `https://github.com/namng11/footvision-ai` was created **Private** by the owner. Push to the private repository was authorized; no public visibility change, tag or release was made.
+- Repository `https://github.com/namng11/footvision-ai` is empty until licensing review finishes. Keep it **Private** until the owner confirms license terms; no public visibility change, tag or release was made.
 - Source, configuration and aggregate results only are tracked. `.env*`, Streamlit secrets, datasets, calibration files, videos, images, CSVs, models, caches, experiments, reports and notebook outputs are absent from the tracked tree. Git history contains only text/config/notebook files with zero saved notebook outputs.
 - Remaining public-release blockers: no project license selected; Ultralytics YOLO code and trained models are AGPL-3.0 or commercial; dataset-derived media/weights are excluded. Keep the repository private until the owner confirms licensing and third-party notices.
