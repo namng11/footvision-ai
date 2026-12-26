@@ -241,3 +241,25 @@ The staged 118575 demo displayed 4,569 observations, 38 temporary IDs, 250 obser
 - Observed frames per ID: min 1, Q1 6, median 43.5 (1.74 s), Q3 165.5, max 2,975. Mean within-span coverage was 94.88%, median 100%. Even a singleton has full coverage within its own span. High coverage therefore does not establish persistent identity across the clip.
 
 This is a qualitative demonstration of fragmentation and image-space movement. No new held-out score or player count is inferred. Calibration remains disabled and pitch coordinates are null.
+
+## Phase 6.1 — Long development benchmark
+
+118575 [1500,4500), 3,000 frames, 22 GT identities, 66,000 annotations. B0 uses the unmodified saved CSV. O1 uses oracle boxes and the same tracker for diagnosis only. Both use all GT. This is a separate development evaluation of existing footage.
+
+| Metric | B0 | O1 |
+|---|---:|---:|
+| IDF1 | 0.359318 | 0.934704 |
+| ID precision / recall | 0.363456 / 0.355273 | 0.934711 / 0.934697 |
+| MOTA | 0.710045 | 0.998924 |
+| MOTP (mean 1 − IoU, lower better) | 0.217609 | 0.113904 |
+| HOTA / DetA / AssA | 0.359213 / 0.585576 / 0.221696 | 0.833797 / 0.873049 / 0.796395 |
+| Output precision / recall @ 0.50 | 0.866091 / 0.846591 | 0.999606 / 0.999591 |
+| ID switches | 373 | 18 |
+| FP / FN | 8,639 / 10,125 | 26 / 27 |
+| Mostly tracked / mostly lost | 16 / 0 | 22 / 0 |
+| MOT fragmentations | 998 | 24 |
+| Outputs / temporary IDs | 64,514 / 354 | 65,999 / 23 |
+| Median observed frames per ID | 43.5 | 3,000 |
+| Mean within-span coverage | 94.88% | 99.99% |
+
+MOT fragmentations count interruptions between GT matches. The earlier 145 fragmented predicted IDs count tracks with multiple observation runs. [Error analysis and recommendations](TRACKING_ERROR_ANALYSIS.md).

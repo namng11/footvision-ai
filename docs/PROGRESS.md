@@ -66,3 +66,7 @@
 ## Extended portfolio demo
 
 The completed Colab run produced a 120-second validation clip and matching analytics. The local dashboard prefers the verified extended artifacts and preserves the original short demo as fallback. Filters support source frames and playback seconds. The original model, tracker, ROI and evaluation results remain unchanged. No inference ran during integration.
+
+## Phase 6.1 — Long tracking diagnosis
+
+Reused the 120-second CSV and evaluated all 66,000 development annotations. B0 IDF1 0.3593, O1 oracle-input IDF1 0.9347. Saved the private report and both sets of per-player tables, event logs and plots to Drive. Prepared the cache notebook without running inference. No tracker optimization or new test match evaluation. See [analysis](TRACKING_ERROR_ANALYSIS.md).

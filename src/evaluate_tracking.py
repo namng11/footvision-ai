@@ -45,6 +45,31 @@ def load_mot_tracks(
     return by_frame
 
 
+def accumulate_frames(gt_by_frame, pred_rows, start_frame, end_frame_exclusive,
+                      iou_threshold=0.50, on_frame=None):
+    """Accumulate every frame; optionally expose ungated similarities for HOTA."""
+    import motmetrics as mm
+
+    acc = mm.MOTAccumulator(auto_id=True)
+    pred_by_frame = {}
+    for row in pred_rows:
+        pred_by_frame.setdefault(int(row["frame_id"]), []).append(row)
+    for fid in range(start_frame, end_frame_exclusive):
+        gt = gt_by_frame.get(fid, [])
+        pred = pred_by_frame.get(fid, [])
+        gids = [int(item[0]) for item in gt]
+        pids = [int(r["track_id"]) for r in pred]
+        if len(set(gids)) != len(gids) or len(set(pids)) != len(pids):
+            raise ValueError(f"Duplicate identity in frame {fid}")
+        boxes = [(r["x1"], r["y1"], r["x2"], r["y2"]) for r in pred]
+        sim = np.array([[box_iou(box, other) for other in boxes] for _, box in gt],
+                       dtype=float).reshape(len(gt), len(pred))
+        if on_frame is not None:
+            on_frame(gids, pids, sim)
+        acc.update(gids, pids, np.where(sim >= iou_threshold, 1.0 - sim, np.nan))
+    return acc, pred_by_frame
+
+
 def evaluate_tracking(
     gt_by_frame: Mapping[int, Sequence[tuple[int, Iterable[float]]]],
     pred_rows: Sequence[Mapping],
@@ -62,23 +87,8 @@ def evaluate_tracking(
     """
     import motmetrics as mm
 
-    acc = mm.MOTAccumulator(auto_id=True)
-    pred_by_frame: dict[int, list[Mapping]] = {}
-    for row in pred_rows:
-        pred_by_frame.setdefault(int(row["frame_id"]), []).append(row)
-
-    for fid in range(start_frame, end_frame_exclusive):
-        gt_items = list(gt_by_frame.get(fid, []))
-        pr_items = list(pred_by_frame.get(fid, []))
-        gt_ids = [int(t[0]) for t in gt_items]
-        pr_ids = [int(r["track_id"]) for r in pr_items]
-        costs = np.full((len(gt_ids), len(pr_ids)), np.nan, dtype=np.float64)
-        for i, (_gid, gbox) in enumerate(gt_items):
-            for j, prow in enumerate(pr_items):
-                iou = box_iou(gbox, (prow["x1"], prow["y1"], prow["x2"], prow["y2"]))
-                if iou >= iou_threshold:
-                    costs[i, j] = 1.0 - iou
-        acc.update(gt_ids, pr_ids, costs)
+    acc, pred_by_frame = accumulate_frames(gt_by_frame, pred_rows, start_frame,
+                                          end_frame_exclusive, iou_threshold)
 
     mh = mm.metrics.create()
     summary = mh.compute(acc, metrics=MOTMETRICS_FIELDS, name="clip").iloc[0]
