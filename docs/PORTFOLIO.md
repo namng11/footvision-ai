@@ -18,7 +18,7 @@ I built FootVision AI to study small-object detection and multi-object tracking 
 
 1. **Model Evaluation:** show the test AP50 progression 0.028650 → 0.401478 → 0.722032 → 0.897716. Increasing resolution helps, slicing preserves small objects and transfer learning adapts appearance. Explain the confidence floor and processing cost.
 2. **Overview and Tracking:** the original held-out test IDF1/MOTA were 0.5884/0.4795. The displayed match is validation. R1 improved validation IDF1 from 0.7259 to 0.7437 and MOTA from 0.6753 to 0.7200 after the original benchmark.
-3. **Movement Analytics:** select ID 36. The 15 observations cover 0.60 s of a 0.92 s span. Two runs yield 13 valid steps. Inspect the gap and export the row.
+3. **Movement Analytics:** in the 120-second demo, select ID 3. Its 2,975 observations cover 119 seconds of a 120-second span. Five runs yield 2,970 valid steps. Inspect the gaps and export the row.
 4. **About:** explain why pixel displacement cannot rank fitness. One training match, short evaluation windows, ID switches and unverified team labels limit generalization.
 
 ## Interview questions

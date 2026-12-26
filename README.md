@@ -25,19 +25,19 @@ Open `http://127.0.0.1:8501`. **Model Evaluation** and **About & Limitations** w
 The repository excludes match footage, screenshots containing footage, tracking files and weights. With authorized artifacts, organize a local `FootVisionAI/` folder:
 
 ```text
-datasets/mot/clips/118575.mp4
-experiments/phase3_refinement/validation_tracking_demo.mp4
-experiments/phase4/{analytics_summary.json,observations.csv,track_statistics.csv,team_statistics.csv,*.png}
+reports/{demo_120s_status.json,demo_120s_summary.json}
+experiments/demo_120s/{demo.mp4,frame.png,tracking.csv}
+experiments/demo_120s/analytics/{analytics_summary.json,observations.csv,track_statistics.csv,team_statistics.csv,*.png}
 ```
 
 ```bash
-# If no H.264-capable FFmpeg is on PATH:
-python -m pip install imageio-ffmpeg
 python -m tools.prepare_demo --root ./FootVisionAI
 python -m streamlit run app.py
 ```
 
-The helper copies plots and statistics to ignored `outputs/demo/`, extracts frame 1500 and converts the annotated clip to H.264 if needed. Alternatively set `FOOTVISION_DEMO_DIR` to an already staged folder. The 4-second excerpt covers the first 100 of 250 analyzed frames. Filters update observations, statistics and plots; the video stays fixed. Download filtered track statistics from Tracking or Movement Analytics.
+The helper verifies and stages the 120-second H.264 demo in ignored `outputs/demo_120s/`. Video and analytics cover validation match 118575, frames [1500, 4500) at 25 FPS. Playback starts at 0 s; add 60 s for source time. Select inclusive frames or playback timestamps. Captions show the exclusive end of the final frame. Filters update tables, plots and CSV downloads while the full video remains available.
+
+The dashboard falls back to the original short demo in `outputs/demo/` when the extended summary is absent. Set `FOOTVISION_DEMO_DIR=outputs/demo` to select it explicitly. `--legacy` stages that version from Phase 3.1 and Phase 4 artifacts and the source video; conversion may require FFmpeg or `imageio-ffmpeg`.
 
 ## Pipeline
 
@@ -97,7 +97,7 @@ Open `outputs/my_tracks.csv` in the dashboard. The CLI exports original-frame ov
 
 ## Interpretation and next steps
 
-The validation demo contains 4,569 observations and 38 temporary IDs. Fragmentation and switches prevent interpreting ID counts as player counts. Team labels lack ground-truth evaluation. Heatmaps show observed sample density; pixel paths omit gaps and reflect perspective and detection jitter. The normalized minimap represents image coordinates. Four independent landmarks gave 2.12 m mean and 3.91 m maximum error against a 2 m maximum threshold. Metric output remains disabled.
+The 120-second qualitative validation demo contains 64,514 observations and 354 temporary IDs. Of these, 143 have fewer than 25 observations and 145 contain multiple runs. Fragmentation and switches prevent interpreting ID counts as player counts. This clip is separate from the held-out benchmark. Team labels lack ground-truth evaluation. Heatmaps show observed sample density; pixel paths omit gaps and reflect perspective and detection jitter. The normalized minimap represents image coordinates. Four independent landmarks gave 2.12 m mean and 3.91 m maximum error against a 2 m maximum threshold. Metric output remains disabled.
 
 Future work: evaluate more matches and camera geometries, collect team annotations and validate spatial mappings independently before considering physical measurements.
 

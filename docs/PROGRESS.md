@@ -62,3 +62,7 @@
 - Five Streamlit sections, private precomputed demo, custom CSV import, filtered statistics and download. H.264 copy staged locally from the MPEG-4 Part 2 excerpt.
 - Clean dashboard virtual environment passed AppTest. Existing full environment: 58 tests passed. Chrome headless verified video progression, filters, download, changing plots, all sections and CSV upload handling.
 - README, CV material, interview questions and release checklist prepared. Publication, redistribution and license selection await owner review.
+
+## Extended portfolio demo
+
+The completed Colab run produced a 120-second validation clip and matching analytics. The local dashboard prefers the verified extended artifacts and preserves the original short demo as fallback. Filters support source frames and playback seconds. The original model, tracker, ROI and evaluation results remain unchanged. No inference ran during integration.

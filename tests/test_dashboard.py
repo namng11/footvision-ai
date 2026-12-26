@@ -47,6 +47,36 @@ def test_invalid_upload():
         read_tracks(StringIO("x,y\n1,2"), (1280, 720), 25)
 
 
+def test_extended_timeline(tmp_path):
+    demo(tmp_path)
+    path = tmp_path / "analytics_summary.json"
+    meta = json.loads(path.read_text())
+    meta.update(last_frame=4499, selection={"frames": [1500, 4500]}, frames_present=3000,
+                observed_samples=3000, team_samples={"team_a": 3000})
+    path.write_text(json.dumps(meta))
+    csv = tmp_path / "observations.csv"
+    data = pd.read_csv(csv).iloc[[0] * 3000].reset_index(drop=True)
+    data["frame_id"] = range(1500, 4500)
+    data["timestamp"] = data.frame_id / 25
+    data.to_csv(csv, index=False)
+    loaded, _ = load_demo(tmp_path)
+    assert loaded.timestamp.iloc[[0, -1]].tolist() == [60., 179.96]
+    data["timestamp"] -= 60
+    data.to_csv(csv, index=False)
+    with pytest.raises(ValueError, match="timeline"):
+        load_demo(tmp_path)
+
+
+def test_demo_priority(tmp_path, monkeypatch):
+    monkeypatch.setattr("src.dashboard.ROOT", tmp_path)
+    assert demo_dir() == tmp_path / "outputs/demo"
+    extended = tmp_path / "outputs/demo_120s"
+    extended.mkdir(parents=True)
+    (extended / "analytics_summary.json").touch()
+    assert demo_dir() == extended
+    assert demo_dir("outputs/demo") == tmp_path / "outputs/demo"
+
+
 def test_demo_loading_empty_filter(tmp_path):
     demo(tmp_path)
     data, meta = load_demo(tmp_path)

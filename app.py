@@ -51,12 +51,13 @@ def cards(items):
         col.metric(name, value, border=True)
 
 
-def video():
+def video(extended):
     path = folder / "demo.mp4"
     if path.is_file():
         st.video(str(path), loop=True, muted=True)
-        st.caption("Annotated excerpt · frames 1500–1599 (4 s). Statistics cover 250 frames (10 s). "
-                   "The normalized minimap shows image positions, not a metric pitch.")
+        timing = ("Playback 0–120 s · source 60–180 s · filters affect analytics only."
+                  if extended else "Annotated excerpt · frames 1500–1599 (4 s). Statistics cover 250 frames (10 s).")
+        st.caption(timing + " The normalized minimap shows image positions, not a metric pitch.")
     else:
         st.info("Video unavailable. Run `python -m tools.prepare_demo` with authorized source files.")
 
@@ -121,15 +122,27 @@ def explore(data, size, fps, settings, custom, movement):
     team = a.selectbox("Team", ["All", *sorted(data.team.unique())])
     available = data if team == "All" else data[data.team == team]
     tid = b.selectbox("Temporary track ID", ["All", *sorted(map(int, available.track_id.unique()))])
-    lo, hi = c.slider("Frames · inclusive", first, last, (first, last)) if first < last else (first, last)
-    c.caption(f"Source time · {lo/fps:.2f}–{(hi+1)/fps:.2f} s")
-    d, _ = prepare_observations(available, size, fps, settings["max_step_px"],
-                                track_id=None if tid == "All" else tid, frames=(lo, hi+1))
+    extended = not custom and last == 4499
+    if extended and c.checkbox("Filter by playback seconds"):
+        seconds = c.slider("Playback · inclusive frame times", 0., (last-first)/fps,
+                           (0., (last-first)/fps), step=1/fps, format="%.2f")
+        lo, hi = (first + round(t*fps) for t in seconds)
+    else:
+        lo, hi = c.slider("Frames · inclusive", first, last, (first, last)) if first < last else (first, last)
+    if extended:
+        c.caption(f"Frames {lo}–{hi} · Playback [{(lo-first)/fps:.2f}, {(hi+1-first)/fps:.2f}) s")
+    c.caption(f"Source time · [{lo/fps:.2f}, {(hi+1)/fps:.2f}) s")
+    if tid == "All" and team == "All" and (lo, hi) == (first, last):
+        d = data
+    else:
+        d, _ = prepare_observations(available, size, fps, settings["max_step_px"],
+                                    track_id=None if tid == "All" else tid, frames=(lo, hi+1))
     if d.empty:
         st.info("No observations in this interval. Widen the range or change the track.")
         return
     tracks, _, _ = statistics(d, fps, settings["short_track_frames"])
-    st.caption("Temporary IDs may switch or fragment. Coverage is measured within each observed span.")
+    st.caption(f"{len(d):,} observations · {len(tracks)} temporary IDs. IDs may switch or fragment. "
+               "Coverage is measured within each observed span.")
     if movement:
         group = f"track_{tid}" if tid != "All" else ("all_tracks" if team == "All" else team)
         full = not custom and (lo, hi) == (first, last)
@@ -147,7 +160,7 @@ def explore(data, size, fps, settings, custom, movement):
                    "in pixels, not physical distance. Gaps break trajectories.")
     else:
         if not custom:
-            video()
+            video(extended)
         st.subheader("Observations")
         st.dataframe(d[["frame_id", "timestamp", "track_id", "team", "confidence", "image_x", "image_y"]],
                      hide_index=True, height=250)
@@ -192,7 +205,8 @@ def main():
             version = tuple((folder / name).stat().st_mtime_ns for name in ("observations.csv", "analytics_summary.json"))
             data, summary = cached_demo(folder, version)
             size, fps, settings = tuple(summary["frame_size"]), summary["fps"], summary["settings"]
-            st.caption("VALIDATION   /   118575     ·     25 FPS     ·     ROI enabled     ·     1500–1749")
+            last = int(data.frame_id.max())
+            st.caption(f"VALIDATION DEMO   /   118575     ·     25 FPS     ·     ROI enabled     ·     1500–{last}")
     except FileNotFoundError:
         st.info("Private demo files are missing. Upload a Phase 3 CSV above or follow the README: "
                 "`python -m tools.prepare_demo --root <FootVisionAI>`. Model Evaluation and About are available offline.")
@@ -206,7 +220,7 @@ def main():
                ("Frames observed", summary["frames_present"]), ("Unknown samples", f"{summary['unknown_sample_fraction']:.2%}")])
         st.write("Explore small-player detections in panoramic football footage, inspect track gaps and compare observed movement.")
         if not custom:
-            video()
+            video(last == 4499)
         st.subheader("Observation mix")
         cards([(name.replace("_", " ").title(), f"{count:,}") for name, count in summary["team_samples"].items()])
     else:

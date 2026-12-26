@@ -1,0 +1,7 @@
+# Qualitative validation demo only. Reuse frozen Phase 3.1 and Phase 4 settings.
+match: "118575"
+start_frame: 1500
+end_frame_exclusive: 4500
+frame_size: [4096, 1080]
+fps: 25
+weights_sha256: e20e364ed24e4d744a282c5c373884aa2630ed84bd5131c47eb3e82ffa6653a1

@@ -17,6 +17,7 @@
 - **PHASE_3_1_COMPLETED_FALLBACK**: post-benchmark validation only, 118575 [1500,1750). R0 to R1: FP 536 to 290, IDF1 0.7259 to 0.7437, MOTA 0.6753 to 0.7200. Opt-in `configs/phase3_refinement.yaml`: 34 vertices, 12 px, 118575.mp4 at 4096x1080 only. Original Phase 3 unchanged. 40 tests passed.
 - **PHASE_4_COMPLETED**: `python main_phase4.py` uses the 118575 validation CSV and one original frame, CPU only. 4569 observations, 38 temporary IDs, 57 runs, 4512 valid pixel steps. 52 tests passed. Local `outputs/phase4/` mirrored to `experiments/phase4/`, `reports/phase4_summary.json` and `reports/phase4_status.json`. Image-space only; keep physical analytics disabled.
 - **PHASE_5_COMPLETED**: local Streamlit dashboard (`python -m streamlit run app.py`), 58 tests, Chrome smoke test and portfolio docs. Private staged demo in ignored `outputs/demo/`; public checkout uses aggregate `configs/benchmarks.json` and supports user CSVs. See `docs/RELEASE.md`. No license selected, public push, upload or tag authorized.
+- **Extended demo**: qualitative validation 118575 [1500,4500), 25 FPS, 120 s, 64,514 observations, 354 temporary IDs. `tools.prepare_demo` stages `experiments/demo_120s/` and validates against `reports/demo_120s_{summary,status}.json`. Default `outputs/demo_120s/`, fallback `outputs/demo/`. Playback time = source time minus 60 s. Keep the original 250-frame benchmarks unchanged.
 - All metrics are real; no fake benchmarks. Offline processing only; limited generalization (1 train / 1 val / 1 test match).
 
 ## Environment

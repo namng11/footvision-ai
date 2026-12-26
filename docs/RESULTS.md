@@ -231,3 +231,13 @@ Local run: 25.163 s from CLI main entry through plot generation, excluding impor
 ## Phase 5 — Dashboard verification
 
 The staged 118575 demo displayed 4,569 observations, 38 temporary IDs, 250 observed frames and 3.33% unknown samples. Chrome decoded the 4096 × 1080 H.264 excerpt (4 seconds). Selecting team A, track 1 and frames 1501–1749 inclusive produced one downloaded statistics row with 249 observations and 248 valid steps. The overview video retains its original excerpt when filtering. No benchmark was rerun.
+
+## Extended qualitative validation demo — 118575
+
+`reports/demo_120s_summary.json` records 639.67 s for the Colab session. FFprobe confirmed H.264 yuv420p, 4096 × 1080, 25 FPS, 3,000 frames and 120.000 s. Playback [0,120) s maps to source [60,180) s, frames [1500,4500). The last observation timestamp is 179.96 s. Frame overlays at 1500, 3000 and 4499 showed 14, 21 and 24 tracks respectively, matching the CSV.
+
+- All 64,514 observations passed validation: 29,113 team A, 30,665 team B, 4,736 unknown (7.34%). No invalid rows, duplicate ID/frame or ID/timestamp pairs, or timestamp breaks.
+- 354 temporary IDs yielded 674 contiguous runs and 63,840 valid steps. There were 316 gaps and four rejected jumps. 145 IDs (40.96%) contained multiple runs; 143 (40.40%) had fewer than 25 observations, including 24 singletons. These groups can overlap.
+- Observed frames per ID: min 1, Q1 6, median 43.5 (1.74 s), Q3 165.5, max 2,975. Mean within-span coverage was 94.88%, median 100%. Even a singleton has full coverage within its own span. High coverage therefore does not establish persistent identity across the clip.
+
+This is a qualitative demonstration of fragmentation and image-space movement. No new held-out score or player count is inferred. Calibration remains disabled and pitch coordinates are null.
