@@ -15,18 +15,19 @@
 - **Calibration rejected for 118575:** eight small official files on Drive under `datasets/raw/{118575,118578}`. Fisheye correction + inverse H failed independent checks (3.9124 m max vs 2 m limit). Keep `calibration_valid=false`, `image_space`, null pitch coordinates. See `python -m tools.verify_calibration` and `experiments/phase3_refinement/geometry/`.
 - **Phase 3 COMPLETE (Colab T4):** val/test 118575/118578 clips `[1500,1750)` / `[3000,3250)` (250 frames, 5500 GT boxes each). A_recommended val IDF1 0.7259, MOTA 0.6753, MOTP 0.2467, IDSW 29, FP 536, FN 1221, 8.29 FPS; test IDF1 0.5884, MOTA 0.4795, MOTP 0.2312, IDSW 55, FP 2138, FN 670, 77 unique IDs, 6.723 FPS. Artifacts: `reports/phase3_tracking_evaluation.json`, `reports/phase3_status.json`, `reports/phase3_calibration.json`, `experiments/phase3/`.
 - **PHASE_3_1_COMPLETED_FALLBACK**: post-benchmark validation only, 118575 [1500,1750). R0 to R1: FP 536 to 290, IDF1 0.7259 to 0.7437, MOTA 0.6753 to 0.7200. Opt-in `configs/phase3_refinement.yaml`: 34 vertices, 12 px, 118575.mp4 at 4096x1080 only. Original Phase 3 unchanged. 40 tests passed.
-- **PHASE_4_COMPLETED**: `python main_phase4.py` uses the 118575 validation CSV and one original frame, CPU only. 4569 observations, 38 temporary IDs, 57 runs, 4512 valid pixel steps. 52 tests passed. Local `outputs/phase4/` mirrored to `experiments/phase4/`, `reports/phase4_summary.json` and `reports/phase4_status.json`. Image-space only; keep physical analytics disabled. Phase 5 awaits confirmation; see `docs/PLAN.md`.
+- **PHASE_4_COMPLETED**: `python main_phase4.py` uses the 118575 validation CSV and one original frame, CPU only. 4569 observations, 38 temporary IDs, 57 runs, 4512 valid pixel steps. 52 tests passed. Local `outputs/phase4/` mirrored to `experiments/phase4/`, `reports/phase4_summary.json` and `reports/phase4_status.json`. Image-space only; keep physical analytics disabled.
+- **PHASE_5_COMPLETED**: local Streamlit dashboard (`python -m streamlit run app.py`), 58 tests, Chrome smoke test and portfolio docs. Private staged demo in ignored `outputs/demo/`; public checkout uses aggregate `configs/benchmarks.json` and supports user CSVs. See `docs/RELEASE.md`. No license selected, public push, upload or tag authorized.
 - All metrics are real; no fake benchmarks. Offline processing only; limited generalization (1 train / 1 val / 1 test match).
 
 ## Environment
 - **Local (dev/test):** Windows 11, i5-11400H, no NVIDIA GPU detected (Intel Iris Xe only), 15.7 GB RAM, Python 3.11.9 venv `.venv`, PyTorch 2.16.0+cpu.
 - **Colab (training):** Google Colab Free + Drive. Save checkpoints/artifacts to Drive.
-- Repo root (local source of truth): `D:\playertrackCV` (git). Do not move `.git`/`.venv` to Drive.
+- Local repository is the source of truth. Do not move `.git`/`.venv` to Drive.
 
 ## Data & Paths
 - **Dataset:** SoccerTrack v2 (CC BY 4.0, gated HF; already downloaded by user to Drive). MOT subset for detection: matches 117093/118575/118578 (`datasets/mot/*.txt` + `datasets/mot/clips/*.mp4`, 4K@25fps, ~4 min each, frame-aligned).
 - **Google Drive root (Colab):** `/content/drive/MyDrive/FootVisionAI/`
-- **Google Drive root (local, Drive Desktop):** resolve via `FOOTVISION_DRIVE_ROOT` env var or `configs/paths.yaml` candidates (current local mount: `G:\My Drive\FootVisionAI`).
+- **Google Drive root (local, Drive Desktop):** resolve via `FOOTVISION_DRIVE_ROOT` env var or `configs/paths.yaml` candidates.
 - Drive layout: `datasets/`, `notebooks/`, `checkpoints/`, `experiments/`, `reports/`, `exported_models/`.
 - Key artifacts: `exported_models/best.pt`, `reports/phase2_status.json`, `reports/phase2_evaluation.json`, `reports/phase2_metrics.json`, `reports/phase2_calibration.json`, `reports/phase2_calibrated_test.json` (fixed at val-selected 0.25; not retuned on test), `experiments/phase2_experiments.md`, `experiments/phase2_calibration/`; Phase 3: `reports/phase3_tracking_evaluation.json`, `reports/phase3_status.json`, `reports/phase3_calibration.json`, `experiments/phase3/`; Phase 3.1: `reports/phase3_refinement.json`, `reports/phase3_calibration_investigation.json`, `reports/phase3_refinement_status.json`, `experiments/phase3_refinement/`.
 - Shared path config: `configs/paths.yaml` + `src/paths.py`. Never hardcode machine-specific absolute paths in shared code.

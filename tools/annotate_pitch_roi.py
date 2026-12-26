@@ -2,7 +2,7 @@
 
 Usage (local machine with a display):
   python tools/annotate_pitch_roi.py \
-      --video "G:\\My Drive\\FootVisionAI\\datasets\\mot\\clips\\118575.mp4" \
+      --video "datasets/mot/clips/118575.mp4" \
       --frame 1500 --out configs/roi_118575.yaml
 
 Controls:

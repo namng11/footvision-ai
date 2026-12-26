@@ -1,6 +1,6 @@
 # Project Plan
 
-## Revised MVP through Phase 4
+## Final MVP through Phase 5
 
 Offline detection, tracking and image-space observation analytics. Metric calibration failed independent checks. Exclude physical performance estimates, fitness comparisons and player identity claims.
 
@@ -8,11 +8,11 @@ Offline detection, tracking and image-space observation analytics. Metric calibr
 - Phase 2: YOLO fine-tuning on Google Colab with a small SoccerTrack v2 MOT-derived dataset.
 - Phase 3: Player tracking (ByteTrack), team classification, camera calibration / homography.
 - Phase 4: Pixel paths, observation durations and coverage, gap-aware trajectories, sample-density heatmaps and track quality summaries.
-- Phase 5: Streamlit dashboard, testing, GitHub release (awaiting approval).
+- Phase 5: Local Streamlit dashboard, testing and portfolio preparation completed. Publication requires owner approval.
 
 ### Phase 5 integration
 
-Read `outputs/phase4/analytics_summary.json` for the current artifact list and display the two statistics CSVs and PNGs. For interactive selections cache the original tracking CSV and the representative RGB frame, then call `src.analytics.prepare_observations(raw, (width, height), fps, max_step_px, track_id=..., team=..., frames=(start, stop), seconds=(lo, hi))`. Recompute steps after filtering so the first point has no incoming displacement. Pass the returned observations to `statistics(d, fps, short_frames)` and `src.movement_plots.heatmap`, `trajectory` or `length_plot` (Matplotlib figures). Preserve image-space labels, separate unknown samples and limit selections to one video. No inference required.
+`tools.prepare_demo` stages private artifacts. `app.py` reads cached validation data through `src.dashboard`, uses Phase 4 PNGs for complete views and recomputes `prepare_observations`, `statistics` and plots for selections. The first selected point has no incoming step. Unknown labels stay separate. Uploaded observations use their own dimensions, FPS and a blank canvas. Evaluation uses an aggregate report snapshot. No inference is required.
 
 ## Phase 1 Decisions
 

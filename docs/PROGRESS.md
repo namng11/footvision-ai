@@ -55,4 +55,10 @@
 - Audited validation and archived test CSVs and demo metadata. Used validation only for analytics. The 100-frame demo covers part of the 250-frame CSV; overlays use original frame 1500.
 - Implemented reusable observation processing, statistics, plots and CLI. Generated 17 files under `outputs/phase4/`, verified byte equality with Drive `experiments/phase4/` and checked both Phase 4 reports.
 - 52 tests passed. Checked all 38 path sums and segment counts separately against the original CSV. CLI selection of ID 1, team A, frames [1500,1525) and seconds [60,60.4) returned 10 samples.
-- No calibration changes, training, tracking rerun or dashboard. Phase 5 awaits approval.
+- No calibration changes, training or tracking rerun.
+
+## Phase 5 — Completed locally
+
+- Five Streamlit sections, private precomputed demo, custom CSV import, filtered statistics and download. H.264 copy staged locally from the MPEG-4 Part 2 excerpt.
+- Clean dashboard virtual environment passed AppTest. Existing full environment: 58 tests passed. Chrome headless verified video progression, filters, download, changing plots, all sections and CSV upload handling.
+- README, CV material, interview questions and release checklist prepared. Publication, redistribution and license selection await owner review.

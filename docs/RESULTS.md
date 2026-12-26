@@ -227,3 +227,7 @@ Median track length 95 frames (range 6–250); 7 IDs below 25 observations, 12 w
 ID 36 illustrates the distinction: 15 observed frames (0.60 s) across 23 frame slots (0.92 s), 65.22% coverage, 2 runs, 13 valid steps, 18.62 px. The missing interval contributes no displacement. Perspective, camera geometry, detection jitter and ID switches limit interpretation. Pixel paths cannot support physical performance rankings.
 
 Local run: 25.163 s from CLI main entry through plot generation, excluding imports, final JSON write and Drive upload. 13 PNGs, three CSVs and one summary JSON. Drive reports: `reports/phase4_summary.json`, `reports/phase4_status.json`.
+
+## Phase 5 — Dashboard verification
+
+The staged 118575 demo displayed 4,569 observations, 38 temporary IDs, 250 observed frames and 3.33% unknown samples. Chrome decoded the 4096 × 1080 H.264 excerpt (4 seconds). Selecting team A, track 1 and frames 1501–1749 inclusive produced one downloaded statistics row with 249 observations and 248 valid steps. The overview video retains its original excerpt when filtering. No benchmark was rerun.

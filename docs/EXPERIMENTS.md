@@ -1,6 +1,6 @@
 # Experiments — Phase 2
 
-All values are read from Google Drive artifacts (`G:\My Drive\FootVisionAI\` locally, `/content/drive/MyDrive/FootVisionAI/` on Colab). No benchmark from E01–E04 is overwritten.
+All values are read from Google Drive artifacts (`FOOTVISION_DRIVE_ROOT` locally, `/content/drive/MyDrive/FootVisionAI/` on Colab). No benchmark from E01–E04 is overwritten.
 
 ## 1. Dataset split (by match, no frame mixing)
 
@@ -160,3 +160,9 @@ Default inputs resolve via `src.paths`. Custom CSVs disable implicit video and p
 - Sum Euclidean pixel steps within ID only. Require adjacent frames, positive timestamp increments within 0.00011 s of 1/FPS (CSV rounding), and at most 25 px per step. This configurable image heuristic has no physical interpretation. Each break starts a new run. No position smoothing or interpolation. Short means fewer than 25 observed frames; visualization minimum defaults to 1.
 - Heatmaps use a 512×135 histogram and Gaussian σ=1.5 bins, independently scaled colorbars, panoramic RGB background, strict matching polygon display mask after smoothing. The mask does not change statistics. Color measures observed sample density; no possession or tactical inference. Trajectories mark first and last observation. Examples use longest observed IDs per group, capped at two.
 - `track_statistics.csv`, `team_statistics.csv`, `observations.csv`, `analytics_summary.json`, `track_length_distribution.png`, plus heatmaps and trajectories for all, A, B, unknown, IDs 1 and 3. The JSON manifest lists files in `outputs/phase4/` and its Drive mirror. Archived test data was checked for schema and metadata only.
+
+## 9. Phase 5 — Report provenance and local smoke test
+
+`python -m tools.prepare_demo --root ./FootVisionAI` stages private files. Maintainers with the original reports may add `--refresh-benchmarks` to regenerate `configs/benchmarks.json`. The snapshot was compared with four JSON reports (`phase2_evaluation`, `phase2_calibration`, `phase3_tracking_evaluation`, `phase3_refinement`) and `experiments/phase3_refinement/geometry/verification.json`. It includes aggregate values only.
+
+Run `python -m streamlit run app.py`. Check all five tabs, video playback, frame limits, unknown and individual selections, image changes and exported row counts. The UI slider includes its last frame; the analytics API receives an exclusive stop. Test the empty state with a missing `FOOTVISION_DEMO_DIR`. Upload one video’s CSV and set its dimensions and FPS. The 20 MB upload limit is intended for short offline clips. Model Evaluation always represents the fixed project experiments, independent of uploaded data.

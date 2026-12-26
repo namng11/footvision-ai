@@ -1,0 +1,7 @@
+streamlit>=1.69,<2
+opencv-python
+numpy
+pandas
+matplotlib
+pyyaml
+scikit-learn

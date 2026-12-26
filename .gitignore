@@ -43,6 +43,28 @@ outputs/
 .env.*
 *.key
 *.pem
+!.env.example
+**/secrets.toml
+**/credentials*.json
+*.p12
+*.pfx
+.cache/
+.streamlit/cache/
+datasets/
+reports/
+experiments/
+checkpoints/
+exported_models/
+*.npy
+*.npz
+*.csv
+*.pth
+*.safetensors
+*.webm
+*.gif
+*.webp
+*.zip
+*.part
 
 # Notebooks checkpoints
 .ipynb_checkpoints/
